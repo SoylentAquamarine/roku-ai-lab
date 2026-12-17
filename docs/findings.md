@@ -24,3 +24,10 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - Built the zip with `tools/build-channel.ps1` (forward-slash paths, manifest at the root) and installed it with `tools/sideload.ps1`: a digest-authenticated POST to `http://ROKU_IP/plugin_install` as `rokudev`, run by the owner, who typed the password.
 - The channel installed as `roku-ai-lab Hello` v0.1.1. `POST :8060/launch/dev` opened it, and `GET :8060/query/active-app` then reported it with app id `dev`. `GET :8060/query/apps` also lists it under id `dev`.
 - From the home screen to the app running: about 10 seconds.
+
+**2026-12-17 | Philips 60" Roku TV, Roku OS 16.0.4 | Display app that pulls JSON from a home server (channels/stevenet-display)**
+- The app loads `<server>/roku/<screen>.json` in a Task node (roUrlTransfer), redraws every `refresh_seconds`, and shows a clock, weather, status cards, a message and buttons (ButtonGroup).
+- Settings passed as launch parameters (`POST :8060/launch/dev?server=...&screen=...`) are saved in the registry, so opening the app from the remote reuses them.
+- `POST :8060/input?cmd=refresh` reached the running app (roInputEvent) and made it reload right away.
+- Pressing a button with the remote sent `POST <server>/api/action/<name>`, and the server ran it. Driving the remote over ECP (`keypress/Right`, `keypress/Select`) works for testing the buttons.
+- Gotcha: `box` and `val` are built-in function names in BrightScript. Using them as variable names fails to compile with `Builtin function call expected (&h9d)`. The compile errors were readable on the debug console, TCP port **8085**.

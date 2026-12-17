@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="server" type="string" onChange="onSettings" />
+        <field id="screenName" type="string" value="default" />
+        <field id="refreshNow" type="boolean" alwaysNotify="true" onChange="fetchScreen" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+    <children>
+        <Rectangle id="bg" color="0x0E1621FF" width="1920" height="1080" />
+        <Label id="clock" translation="[100,50]" width="900">
+            <Font role="font" uri="font:BoldSystemFontFile" size="130" />
+        </Label>
+        <Label id="date" translation="[106,215]" width="900">
+            <Font role="font" uri="font:SystemFontFile" size="44" />
+        </Label>
+        <Label id="wxNow" translation="[920,80]" width="900" horizAlign="right">
+            <Font role="font" uri="font:BoldSystemFontFile" size="64" />
+        </Label>
+        <Label id="wxDetail" translation="[820,175]" width="1000" horizAlign="right">
+            <Font role="font" uri="font:SystemFontFile" size="30" />
+        </Label>
+        <Label id="wxPlace" translation="[920,222]" width="900" horizAlign="right">
+            <Font role="font" uri="font:SystemFontFile" size="26" />
+        </Label>
+        <Label id="title" translation="[100,300]" width="1720">
+            <Font role="font" uri="font:BoldSystemFontFile" size="40" />
+        </Label>
+        <Group id="cards" translation="[100,380]" />
+        <Label id="message" translation="[100,640]" width="1720" height="100" wrap="true" maxLines="2">
+            <Font role="font" uri="font:SystemFontFile" size="34" />
+        </Label>
+        <Label id="lastAction" translation="[100,750]" width="1720">
+            <Font role="font" uri="font:SystemFontFile" size="30" />
+        </Label>
+        <ButtonGroup id="buttons" translation="[100,820]" layoutDirection="horiz" itemSpacings="[24]" minWidth="320" />
+        <Label id="status" translation="[100,1010]" width="1720">
+            <Font role="font" uri="font:SystemFontFile" size="22" />
+        </Label>
+        <Timer id="refreshTimer" repeat="true" duration="30" />
+        <Timer id="clockTimer" repeat="true" duration="1" />
+    </children>
+</component>

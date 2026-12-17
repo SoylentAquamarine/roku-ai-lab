@@ -17,7 +17,7 @@ Website: https://soylentaquamarine.github.io/roku-ai-lab/
 | Turn on developer mode | Remote button sequence | Tested |
 | Sideload and open a custom channel | `tools/sideload.ps1`, then ECP `/launch/dev` | Tested |
 | Desktop control app | Planned | Not started |
-| AI-driven TV dashboard | Planned | Not started |
+| Heads-up display that pulls JSON from a home server, with buttons that run actions | `channels/stevenet-display` | Tested (first version) |
 
 Details: [docs/ecp.md](docs/ecp.md) and [docs/developer-mode.md](docs/developer-mode.md). Running log of discoveries: [docs/findings.md](docs/findings.md).
 
@@ -62,3 +62,4 @@ Append only. Newest at the bottom. Format: date time (time zone) | agent | refer
 
 - 2026-12-17 15:00 (America/New_York) | claude-chat (for Steve) | AI-HQ tasks 2026-12-15-roku-exploration, 2026-12-17-roku-ai-dashboard | Created the public repo and first docs from findings already tested on a Philips Roku TV (Roku OS 16.0.4): ECP queries and keypresses, the "Control by mobile apps" requirement, developer mode. Set up GitHub Pages from `docs/`. | README.md, AGENTS.md, LICENSE, .gitignore, docs/index.md, docs/ecp.md, docs/developer-mode.md, docs/findings.md, docs/_config.yml, tools/README.md | Done. Sideloading, desktop app and dashboard not started.
 - 2026-12-17 15:15 (America/New_York) | claude-chat (for Steve) | AI-HQ task 2026-12-17-roku-ai-dashboard | Added the first sideloaded channel and its build and install scripts. Installed it on a Philips Roku TV (Roku OS 16.0.4): it opened through ECP /launch/dev and reported as app id dev. | channels/hello-ai/*, tools/build-channel.ps1, tools/sideload.ps1, docs/findings.md, docs/ecp.md, docs/developer-mode.md, README.md | Worked on the first try.
+- 2026-12-17 15:35 (America/New_York) | claude-chat (for Steve) | AI-HQ task 2026-12-17-roku-ai-hub | Added channels/stevenet-display v0.2.2: pulls a JSON screen from a home server, with a clock, weather, status cards and action buttons. Tested on a Philips Roku TV (Roku OS 16.0.4): the screen loads, the /input refresh works, and a button press ran an action on the server. The first build didn't compile because box/val are reserved words. | channels/stevenet-display/*, docs/findings.md, README.md | Working. The public server (roku-ai-hub) is planned next; see the AI-HQ task.

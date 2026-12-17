@@ -1,0 +1,45 @@
+sub init()
+    m.top.functionName = "run"
+end sub
+
+sub run()
+    r = request(m.top.url)
+    if r.code = 404 and m.top.fallbackUrl <> "" then r = request(m.top.fallbackUrl)
+    if r.code = 200 then
+        data = ParseJson(r.body)
+        if data <> invalid then
+            m.top.result = { ok: true, data: data }
+        else
+            m.top.result = { ok: false, error: "the server sent something that isn't JSON" }
+        end if
+    else if r.code > 0 then
+        m.top.result = { ok: false, error: "HTTP " + r.code.ToStr(), body: r.body }
+    else
+        m.top.result = { ok: false, error: r.body }
+    end if
+end sub
+
+function request(url as String) as Object
+    ut = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    ut.SetMessagePort(port)
+    sep = "?"
+    if Instr(1, url, "?") > 0 then sep = "&"
+    ut.SetUrl(url + sep + "t=" + CreateObject("roDateTime").AsSeconds().ToStr())
+    ut.RetainBodyOnError(true)
+    if m.top.method = "POST" then
+        ut.SetRequest("POST")
+        started = ut.AsyncPostFromString("")
+    else
+        started = ut.AsyncGetToString()
+    end if
+    if not started then return { code: -1, body: "couldn't start the request" }
+    msg = wait(10000, port)
+    if type(msg) = "roUrlEvent" then
+        code = msg.GetResponseCode()
+        if code < 0 then return { code: -1, body: "can't reach the server (" + msg.GetFailureReason() + ")" }
+        return { code: code, body: msg.GetString() }
+    end if
+    ut.AsyncCancel()
+    return { code: -1, body: "the server didn't answer in 10 seconds" }
+end function

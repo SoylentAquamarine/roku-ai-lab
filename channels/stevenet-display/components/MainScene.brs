@@ -1,0 +1,170 @@
+sub init()
+    m.themes = {
+        day:   { bg: "0x0E1621FF", text: "0xFFFFFFFF", soft: "0x9AD0FFFF", dim: "0x667788FF", card: "0x1C2A3AFF" },
+        night: { bg: "0x000000FF", text: "0xB0453AFF", soft: "0x8A3A30FF", dim: "0x4A2420FF", card: "0x140808FF" }
+    }
+    m.stateColors = { ok: "0x3FB950FF", warn: "0xD29922FF", bad: "0xF85149FF" }
+    m.buttonIds = []
+    m.buttonLabels = ""
+    m.theme = "day"
+    m.btns = m.top.findNode("buttons")
+    m.btns.observeField("buttonSelected", "onButton")
+    m.refreshTimer = m.top.findNode("refreshTimer")
+    m.refreshTimer.observeField("fire", "fetchScreen")
+    m.clockTimer = m.top.findNode("clockTimer")
+    m.clockTimer.observeField("fire", "updateClock")
+    m.clockTimer.control = "start"
+    applyTheme()
+    updateClock()
+    setText("title", "SteveNet Display")
+    setText("status", "Starting...")
+end sub
+
+sub onSettings()
+    if m.top.server = "" then
+        setText("status", "No home server set yet. From a computer: POST http://ROKU_IP:8060/launch/dev?server=http://SERVER:8090&screen=living-room")
+        return
+    end if
+    fetchScreen()
+    m.refreshTimer.control = "start"
+end sub
+
+sub fetchScreen()
+    if m.top.server = invalid or m.top.server = "" then return
+    m.fetch = CreateObject("roSGNode", "HttpTask")
+    m.fetch.url = m.top.server + "/roku/" + m.top.screenName + ".json"
+    m.fetch.fallbackUrl = m.top.server + "/roku/default.json"
+    m.fetch.observeField("result", "onScreen")
+    m.fetch.control = "run"
+end sub
+
+sub onScreen()
+    r = m.fetch.result
+    if r = invalid then return
+    if not r.ok then
+        setText("status", "Can't load the screen from " + m.top.server + ": " + r.error + ". Retrying.")
+        return
+    end if
+    render(r.data)
+end sub
+
+sub render(d as Object)
+    if d.theme <> invalid and m.themes[d.theme] <> invalid and d.theme <> m.theme then
+        m.theme = d.theme
+        applyTheme()
+    end if
+    title = s(d.title)
+    if s(d.room) <> "" then title = title + "  ·  " + s(d.room)
+    setText("title", title)
+    if d.weather <> invalid then
+        setText("wxNow", s(d.weather.now))
+        setText("wxDetail", s(d.weather.detail))
+        setText("wxPlace", s(d.weather.place))
+    end if
+    drawCards(d.cards)
+    setText("message", s(d.message))
+    setText("lastAction", s(d.last_action))
+    setButtons(d.buttons)
+    if d.refresh_seconds <> invalid and d.refresh_seconds >= 5 then m.refreshTimer.duration = d.refresh_seconds
+    setText("status", "Updated " + s(d.updated) + "  ·  " + m.top.server + "  ·  screen: " + m.top.screenName)
+end sub
+
+sub drawCards(cards as Dynamic)
+    g = m.top.findNode("cards")
+    g.removeChildrenIndex(g.getChildCount(), 0)
+    if cards = invalid then return
+    t = m.themes[m.theme]
+    w = 410 : h = 220 : gap = 20
+    for i = 0 to cards.Count() - 1
+        if i >= 4 then exit for
+        c = cards[i]
+        panel = g.createChild("Rectangle")
+        panel.width = w : panel.height = h : panel.color = t.card
+        panel.translation = [i * (w + gap), 0]
+        bar = panel.createChild("Rectangle")
+        bar.width = 8 : bar.height = h
+        accent = m.stateColors[s(c.state)]
+        if accent = invalid then accent = t.dim
+        bar.color = accent
+        lbl = panel.createChild("Label")
+        lbl.translation = [32, 24] : lbl.width = w - 56
+        lbl.text = s(c.label) : lbl.color = t.soft : lbl.font = font("font:SystemFontFile", 28)
+        valueLabel = panel.createChild("Label")
+        valueLabel.translation = [32, 78] : valueLabel.width = w - 56 : valueLabel.height = h - 96
+        valueLabel.wrap = true : valueLabel.maxLines = 3
+        valueLabel.text = s(c.value) : valueLabel.color = t.text : valueLabel.font = font("font:BoldSystemFontFile", 38)
+    end for
+end sub
+
+sub setButtons(buttons as Dynamic)
+    if buttons = invalid then return
+    labels = [] : ids = []
+    for each b in buttons
+        labels.Push(s(b.label)) : ids.Push(s(b.id))
+    end for
+    joined = labels.Join("|")
+    if joined = m.buttonLabels then return
+    m.buttonLabels = joined
+    m.buttonIds = ids
+    m.btns.buttons = labels
+    m.btns.setFocus(true)
+end sub
+
+sub onButton()
+    i = m.btns.buttonSelected
+    if i < 0 or i >= m.buttonIds.Count() then return
+    id = m.buttonIds[i]
+    setText("lastAction", "Sending " + m.btns.buttons[i] + "...")
+    m.action = CreateObject("roSGNode", "HttpTask")
+    m.action.method = "POST"
+    m.action.url = m.top.server + "/api/action/" + id
+    m.action.observeField("result", "onActionDone")
+    m.action.control = "run"
+end sub
+
+sub onActionDone()
+    r = m.action.result
+    if r <> invalid and not r.ok then setText("lastAction", "That didn't work: " + r.error)
+    fetchScreen()
+end sub
+
+sub updateClock()
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    hr = dt.GetHours() : ampm = "AM"
+    if hr >= 12 then ampm = "PM"
+    hr = hr mod 12
+    if hr = 0 then hr = 12
+    setText("clock", hr.ToStr() + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + " " + ampm)
+    setText("date", dt.GetWeekday() + ", " + dt.AsDateString("long-date"))
+end sub
+
+sub applyTheme()
+    t = m.themes[m.theme]
+    m.top.findNode("bg").color = t.bg
+    for each id in ["clock", "wxNow", "title", "message"]
+        m.top.findNode(id).color = t.text
+    end for
+    for each id in ["date", "wxDetail", "wxPlace", "lastAction"]
+        m.top.findNode(id).color = t.soft
+    end for
+    m.top.findNode("status").color = t.dim
+end sub
+
+sub setText(id as String, text as String)
+    n = m.top.findNode(id)
+    if n <> invalid then n.text = text
+end sub
+
+function font(uri as String, size as Integer) as Object
+    f = CreateObject("roSGNode", "Font")
+    f.uri = uri : f.size = size
+    return f
+end function
+
+function s(x as Dynamic) as String
+    if x = invalid then return ""
+    if GetInterface(x, "ifString") <> invalid then return x
+    if GetInterface(x, "ifToStr") <> invalid then return x.ToStr()
+    return FormatJson(x)
+end function
