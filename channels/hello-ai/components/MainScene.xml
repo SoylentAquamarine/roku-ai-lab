@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+    <children>
+        <Rectangle color="0x101820FF" width="1920" height="1080" />
+        <Label id="title" text="Hello from roku-ai-lab" translation="[0,380]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="info" text="" translation="[0,500]" width="1920" horizAlign="center" font="font:MediumSystemFont" color="0x9AD0FFFF" />
+        <Label id="clock" text="" translation="[0,580]" width="1920" horizAlign="center" font="font:MediumSystemFont" color="0x9AD0FFFF" />
+        <Label text="Press Back or Home to exit" translation="[0,900]" width="1920" horizAlign="center" font="font:SmallSystemFont" color="0x8899AAFF" />
+    </children>
+</component>
