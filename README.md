@@ -12,10 +12,10 @@ Website: https://soylentaquamarine.github.io/roku-ai-lab/
 
 | Capability | How | Status |
 |---|---|---|
-| Read device info, installed apps | ECP `GET :8060/query/...` | Tested |
+| Read device info, installed apps, what's on screen | ECP `GET :8060/query/...` | Tested |
 | Press remote buttons (Home, power on/off, ...) | ECP `POST :8060/keypress/<key>` | Tested |
 | Turn on developer mode | Remote button sequence | Tested |
-| Sideload a custom channel | Developer web server on port 80 | Not yet tried |
+| Sideload and open a custom channel | `tools/sideload.ps1`, then ECP `/launch/dev` | Tested |
 | Desktop control app | Planned | Not started |
 | AI-driven TV dashboard | Planned | Not started |
 
@@ -61,3 +61,4 @@ MIT, see [LICENSE](LICENSE).
 Append only. Newest at the bottom. Format: date time (time zone) | agent | reference | what changed | files | result.
 
 - 2026-12-17 15:00 (America/New_York) | claude-chat (for Steve) | AI-HQ tasks 2026-12-15-roku-exploration, 2026-12-17-roku-ai-dashboard | Created the public repo and first docs from findings already tested on a Philips Roku TV (Roku OS 16.0.4): ECP queries and keypresses, the "Control by mobile apps" requirement, developer mode. Set up GitHub Pages from `docs/`. | README.md, AGENTS.md, LICENSE, .gitignore, docs/index.md, docs/ecp.md, docs/developer-mode.md, docs/findings.md, docs/_config.yml, tools/README.md | Done. Sideloading, desktop app and dashboard not started.
+- 2026-12-17 15:15 (America/New_York) | claude-chat (for Steve) | AI-HQ task 2026-12-17-roku-ai-dashboard | Added the first sideloaded channel and its build and install scripts. Installed it on a Philips Roku TV (Roku OS 16.0.4): it opened through ECP /launch/dev and reported as app id dev. | channels/hello-ai/*, tools/build-channel.ps1, tools/sideload.ps1, docs/findings.md, docs/ecp.md, docs/developer-mode.md, README.md | Worked on the first try.

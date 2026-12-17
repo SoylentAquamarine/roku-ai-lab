@@ -20,7 +20,7 @@ Roku's official reference: [External Control Protocol](https://developer.roku.co
 |---|---|---|
 | `GET /query/device-info` | Model, Roku OS version, power state, network type, and more (XML) | Tested |
 | `GET /query/apps` | Installed channels with their IDs (XML) | Tested |
-| `GET /query/active-app` | The channel on screen now | Untested |
+| `GET /query/active-app` | The channel on screen now. A sideloaded channel shows id `dev`. | Tested |
 | `GET /query/media-player` | Playback state | Untested |
 | `GET /query/tv-channels`, `/query/tv-active-channel` | Antenna channels (TVs only) | Untested |
 
@@ -30,7 +30,8 @@ Roku's official reference: [External Control Protocol](https://developer.roku.co
 | `POST /keypress/Home` | Press Home | Tested |
 | `POST /keypress/PowerOff`, `/keypress/PowerOn` | Turn a Roku TV off or on | Tested |
 | `POST /keypress/<key>` | Other buttons: `Up`, `Down`, `Left`, `Right`, `Select`, `Back`, `Play`, `VolumeUp`, `VolumeDown`, `VolumeMute`, ... | Untested |
-| `POST /launch/<app-id>` | Open a channel (ID from `/query/apps`) | Untested |
+| `POST /launch/<app-id>` | Open a channel (ID from `/query/apps`) | Untested for store channels |
+| `POST /launch/dev` | Open the sideloaded channel | Tested |
 | `POST /keypress/Lit_<char>` | Type one character into a text box | Untested |
 
 ## Finding your Rokus
