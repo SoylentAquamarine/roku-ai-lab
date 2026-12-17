@@ -1,0 +1,14 @@
+# Never commit secrets or private network details (see AGENTS.md)
+*secret*
+*secrets*
+*.local.*
+.env
+*.env
+# Build and editor output
+bin/
+obj/
+node_modules/
+.vs/
+.vscode/
+*.zip
+_site/

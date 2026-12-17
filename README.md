@@ -1,0 +1,63 @@
+# roku-ai-lab
+
+Field notes, tested commands and small tools for controlling Roku TVs and streaming players from scripts and AI agents.
+
+There isn't much practical writing on this, so this repo records what we actually try on real Roku devices: what works, what doesn't, which settings it needs, and on which Roku OS version. Everything here is tested on hardware unless it's clearly marked **untested**.
+
+Website: https://soylentaquamarine.github.io/roku-ai-lab/
+
+> Not affiliated with, endorsed by or supported by Roku, Inc. "Roku" is a trademark of Roku, Inc. Only use these techniques on devices you own or are allowed to control.
+
+## What works so far
+
+| Capability | How | Status |
+|---|---|---|
+| Read device info, installed apps | ECP `GET :8060/query/...` | Tested |
+| Press remote buttons (Home, power on/off, ...) | ECP `POST :8060/keypress/<key>` | Tested |
+| Turn on developer mode | Remote button sequence | Tested |
+| Sideload a custom channel | Developer web server on port 80 | Not yet tried |
+| Desktop control app | Planned | Not started |
+| AI-driven TV dashboard | Planned | Not started |
+
+Details: [docs/ecp.md](docs/ecp.md) and [docs/developer-mode.md](docs/developer-mode.md). Running log of discoveries: [docs/findings.md](docs/findings.md).
+
+## Quick start
+
+On the Roku, set **Settings > System > Advanced system settings > Control by mobile apps** to **Enabled** (Roku OS 14.1 and later). Then, from any computer on the same network:
+
+```powershell
+# PowerShell (Windows). Replace ROKU_IP with your Roku's address.
+Invoke-RestMethod http://ROKU_IP:8060/query/device-info
+Invoke-WebRequest -Method Post http://ROKU_IP:8060/keypress/Home -UseBasicParsing
+```
+
+```bash
+# curl (Linux, macOS, Windows)
+curl http://ROKU_IP:8060/query/device-info
+curl -X POST http://ROKU_IP:8060/keypress/Home
+```
+
+## Roadmap
+1. Map every ECP endpoint on several device types and Roku OS versions.
+2. A small command-line tool and a Windows desktop app to control every Roku on the network.
+3. A sideloaded "AI display" channel: show dashboards, reports and website previews on the TV on command.
+4. Agent-friendly interface so AI assistants can drive a Roku safely (read state, launch, return to what was playing).
+
+## Repo layout
+| Path | What's in it |
+|---|---|
+| `docs/` | The documentation, also published as the website (GitHub Pages). |
+| `docs/findings.md` | Dated log of what we tried and what happened. |
+| `tools/` | Scripts and, later, the desktop app. |
+| `AGENTS.md` | Rules for AI agents working in this repo (privacy, testing, changelog). |
+
+## Contributing
+Issues and pull requests are welcome, especially results from Roku models and OS versions we don't have. Please say which device, Roku OS version and settings you tested with.
+
+## License
+MIT, see [LICENSE](LICENSE).
+
+## Changelog
+Append only. Newest at the bottom. Format: date time (time zone) | agent | reference | what changed | files | result.
+
+- 2026-12-17 15:00 (America/New_York) | claude-chat (for Steve) | AI-HQ tasks 2026-12-15-roku-exploration, 2026-12-17-roku-ai-dashboard | Created the public repo and first docs from findings already tested on a Philips Roku TV (Roku OS 16.0.4): ECP queries and keypresses, the "Control by mobile apps" requirement, developer mode. Set up GitHub Pages from `docs/`. | README.md, AGENTS.md, LICENSE, .gitignore, docs/index.md, docs/ecp.md, docs/developer-mode.md, docs/findings.md, docs/_config.yml, tools/README.md | Done. Sideloading, desktop app and dashboard not started.
