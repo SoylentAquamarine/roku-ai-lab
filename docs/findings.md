@@ -31,3 +31,8 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - `POST :8060/input?cmd=refresh` reached the running app (roInputEvent) and made it reload right away.
 - Pressing a button with the remote sent `POST <server>/api/action/<name>`, and the server ran it. Driving the remote over ECP (`keypress/Right`, `keypress/Select`) works for testing the buttons.
 - Gotcha: `box` and `val` are built-in function names in BrightScript. Using them as variable names fails to compile with `Builtin function call expected (&h9d)`. The compile errors were readable on the debug console, TCP port **8085**.
+
+**2026-12-18 | Philips 60" Roku TV, Roku OS 16.0.4 | Viewing live websites on a Roku (no browser)**
+- The home server screenshots the site with headless Firefox (`firefox --headless --screenshot --window-size=1920`, about 2 s for a full page), cuts it into 1920x1080 JPEG pages with ImageMagick, and the app shows them in a full-screen Poster. Up and Down change pages; Back returns to the dashboard.
+- While a site is on screen, the app polls its `index.json` every 10 s, and the server re-captures any site viewed in the last 30 min every minute. Changes deployed to the live site show up on the TV by themselves.
+- Adding `?v=<version>` to the image URL makes the Poster load the new screenshot instead of a cached one.

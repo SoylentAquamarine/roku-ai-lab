@@ -33,10 +33,19 @@
         <Label id="lastAction" translation="[100,750]" width="1720">
             <Font role="font" uri="font:SystemFontFile" size="30" />
         </Label>
-        <ButtonGroup id="buttons" translation="[100,820]" layoutDirection="horiz" itemSpacings="[24]" minWidth="320" />
+        <ButtonGroup id="buttons" translation="[100,820]" layoutDirection="horiz" itemSpacings="[20]" minWidth="240" />
         <Label id="status" translation="[100,1010]" width="1720">
             <Font role="font" uri="font:SystemFontFile" size="22" />
         </Label>
+        <Group id="preview" visible="false">
+            <Rectangle color="0x000000FF" width="1920" height="1080" />
+            <Poster id="page" width="1920" height="1080" loadDisplayMode="scaleToFit" />
+            <Rectangle id="previewBar" color="0x000000B0" width="1920" height="56" translation="[0,1024]" />
+            <Label id="previewInfo" translation="[40,1034]" width="1840">
+                <Font role="font" uri="font:SystemFontFile" size="26" />
+            </Label>
+        </Group>
+        <Timer id="previewTimer" repeat="true" duration="10" />
         <Timer id="refreshTimer" repeat="true" duration="30" />
         <Timer id="clockTimer" repeat="true" duration="1" />
     </children>

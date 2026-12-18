@@ -34,12 +34,14 @@ function request(url as String) as Object
         started = ut.AsyncGetToString()
     end if
     if not started then return { code: -1, body: "couldn't start the request" }
-    msg = wait(10000, port)
+    waitMs = 10000
+    if m.top.method = "POST" then waitMs = 60000
+    msg = wait(waitMs, port)
     if type(msg) = "roUrlEvent" then
         code = msg.GetResponseCode()
         if code < 0 then return { code: -1, body: "can't reach the server (" + msg.GetFailureReason() + ")" }
         return { code: code, body: msg.GetString() }
     end if
     ut.AsyncCancel()
-    return { code: -1, body: "the server didn't answer in 10 seconds" }
+    return { code: -1, body: "the server didn't answer in time" }
 end function

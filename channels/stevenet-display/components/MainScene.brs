@@ -14,6 +14,13 @@ sub init()
     m.clockTimer = m.top.findNode("clockTimer")
     m.clockTimer.observeField("fire", "updateClock")
     m.clockTimer.control = "start"
+    m.mode = "dashboard"
+    m.previewGroup = m.top.findNode("preview")
+    m.pagePoster = m.top.findNode("page")
+    m.previewInfo = m.top.findNode("previewInfo")
+    m.previewInfo.color = "0xFFFFFFFF"
+    m.previewTimer = m.top.findNode("previewTimer")
+    m.previewTimer.observeField("fire", "pollPreview")
     applyTheme()
     updateClock()
     setText("title", "SteveNet Display")
@@ -114,6 +121,10 @@ sub onButton()
     i = m.btns.buttonSelected
     if i < 0 or i >= m.buttonIds.Count() then return
     id = m.buttonIds[i]
+    if Left(id, 8) = "preview:" then
+        startPreview(Mid(id, 9))
+        return
+    end if
     setText("lastAction", "Sending " + m.btns.buttons[i] + "...")
     m.action = CreateObject("roSGNode", "HttpTask")
     m.action.method = "POST"
@@ -167,4 +178,91 @@ function s(x as Dynamic) as String
     if GetInterface(x, "ifString") <> invalid then return x
     if GetInterface(x, "ifToStr") <> invalid then return x.ToStr()
     return FormatJson(x)
+end function
+
+' ---------- website preview (the Roku has no browser, so the hub sends screenshots) ----------
+
+sub startPreview(site as String)
+    m.mode = "preview"
+    m.site = site
+    m.pageIndex = 0
+    m.pageCount = 0
+    m.version = ""
+    m.pagePoster.uri = ""
+    m.previewGroup.visible = true
+    m.top.setFocus(true)
+    m.previewInfo.text = "Loading " + site + "...  (taking a fresh screenshot)"
+    m.capture = CreateObject("roSGNode", "HttpTask")
+    m.capture.method = "POST"
+    m.capture.url = m.top.server + "/api/preview/" + site
+    m.capture.observeField("result", "onPreviewIndex")
+    m.capture.control = "run"
+end sub
+
+sub pollPreview()
+    if m.mode <> "preview" then return
+    m.poll = CreateObject("roSGNode", "HttpTask")
+    m.poll.url = m.top.server + "/preview/" + m.site + "/index.json"
+    m.poll.observeField("result", "onPollIndex")
+    m.poll.control = "run"
+end sub
+
+sub onPreviewIndex()
+    applyIndex(m.capture.result)
+    m.previewTimer.control = "start"
+end sub
+
+sub onPollIndex()
+    applyIndex(m.poll.result)
+end sub
+
+sub applyIndex(r as Dynamic)
+    if m.mode <> "preview" or r = invalid then return
+    if not r.ok then
+        m.previewInfo.text = m.site + ": " + r.error + "  ·  Back to return"
+        return
+    end if
+    v = s(r.data.version)
+    if v = m.version then return
+    m.version = v
+    m.pageCount = r.data.pages
+    if m.pageIndex >= m.pageCount then m.pageIndex = m.pageCount - 1
+    if m.pageIndex < 0 then m.pageIndex = 0
+    showPage()
+end sub
+
+sub showPage()
+    m.pagePoster.uri = m.top.server + "/preview/" + m.site + "/page-" + m.pageIndex.ToStr() + ".jpg?v=" + m.version
+    info = m.site + "  ·  page " + (m.pageIndex + 1).ToStr() + " of " + m.pageCount.ToStr()
+    info = info + "  ·  live, updates by itself  ·  Up/Down to scroll, Back to return"
+    m.previewInfo.text = info
+end sub
+
+sub stopPreview()
+    m.mode = "dashboard"
+    m.previewTimer.control = "stop"
+    m.previewGroup.visible = false
+    m.pagePoster.uri = ""
+    m.btns.setFocus(true)
+end sub
+
+function onKeyEvent(key as String, press as Boolean) as Boolean
+    if m.mode <> "preview" or not press then return false
+    if key = "back" then
+        stopPreview()
+        return true
+    else if key = "down" or key = "fastforward" then
+        if m.pageIndex < m.pageCount - 1 then
+            m.pageIndex = m.pageIndex + 1
+            showPage()
+        end if
+        return true
+    else if key = "up" or key = "rewind" then
+        if m.pageIndex > 0 then
+            m.pageIndex = m.pageIndex - 1
+            showPage()
+        end if
+        return true
+    end if
+    return true
 end function
