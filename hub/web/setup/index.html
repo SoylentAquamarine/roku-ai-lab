@@ -3,47 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roku hub setup</title>
+<title>Roku AI Hub setup</title>
 <style>
-  :root { color-scheme: light dark; --bg:#0e1621; --card:#1c2a3a; --text:#fff; --soft:#9ad0ff; --dim:#8899aa; --ok:#3fb950; --bad:#f85149; }
+  :root { color-scheme: dark; --bg:#0e1621; --card:#1c2a3a; --line:#33475c; --text:#fff; --soft:#9ad0ff; --dim:#8899aa; --ok:#3fb950; --bad:#f85149; --blue:#2f81f7; }
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
-  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 0 0 12px; color: var(--soft); }
-  p.sub { color: var(--dim); margin: 0 0 20px; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 120px; }
+  h1 { font-size: 28px; margin: 0 0 4px; } h2 { font-size: 20px; margin: 0 0 6px; color: var(--soft); } h3 { font-size: 16px; margin: 14px 0 8px; }
+  p { margin: 0 0 12px; } .dim { color: var(--dim); font-size: 14px; }
   section { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 18px; }
-  input { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid #33475c; background: #0b121b; color: var(--text); width: 100%; }
-  button { font: inherit; padding: 9px 14px; border-radius: 8px; border: 0; background: #2f81f7; color: #fff; cursor: pointer; }
-  button.alt { background: #33475c; } button.del { background: transparent; color: var(--bad); padding: 9px 6px; }
+  input, select, textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: #0b121b; color: var(--text); width: 100%; min-width: 0; }
+  textarea { font: 13px/1.4 ui-monospace, monospace; height: 320px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: var(--blue); color: #fff; cursor: pointer; white-space: nowrap; }
+  button.alt { background: #33475c; } button.x { background: transparent; color: var(--bad); padding: 8px 6px; } button.mv { background: transparent; color: var(--dim); padding: 8px 4px; }
   .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-  .row input.name { flex: 0 0 34%; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  #msg { min-height: 1.4em; color: var(--ok); margin-top: 8px; } #msg.err { color: var(--bad); }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .menu { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  #savebar { position: fixed; left: 0; right: 0; bottom: 0; background: #0b121bee; border-top: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 12px; justify-content: center; align-items: center; }
+  #status { min-width: 200px; } .ok { color: var(--ok); } .bad { color: var(--bad); }
   #screen { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; display: block; cursor: crosshair; object-fit: contain; }
-  .hint { color: var(--dim); font-size: 14px; margin-top: 6px; }
+  details summary { cursor: pointer; color: var(--soft); font-weight: 600; }
+  @media (max-width: 640px) { .grid3 { grid-template-columns: 1fr; } .row { flex-wrap: wrap; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Roku hub setup</h1>
-  <p class="sub">Settings for the TV app. Changes show up on the TV within a minute.</p>
+  <h1>Roku AI Hub setup</h1>
+  <p class="dim" id="hubinfo">Loading...</p>
 
   <section>
-    <h2>Web browser bookmarks</h2>
+    <h2>TVs</h2>
+    <p class="dim">Each TV shows one screen. On the TV, open the <b>Roku AI Hub</b> app and enter this hub's address
+      (shown above). The Roku's own address is under Settings &gt; Network &gt; About on the TV.</p>
+    <div id="tvs"></div>
+    <div class="bar"><button class="alt" onclick="addTv()">Add a TV</button>
+      <button class="alt" onclick="restartTvs()">Restart the app on the TVs</button>
+      <span class="dim">(loads new screens after an update)</span></div>
+  </section>
+
+  <section>
+    <h2>Home screen</h2>
+    <div class="row"><label style="flex:0 0 120px">Title</label><input id="title"></div>
+    <h3>Buttons</h3>
+    <div id="homebuttons"></div>
+    <div class="bar"><button class="alt" onclick="addButton($('homebuttons'))">Add a button</button></div>
+  </section>
+
+  <section>
+    <h2>Menu pages</h2>
+    <p class="dim">A button of type "Menu page" opens one of these. Back on the remote returns to the screen before.</p>
+    <div id="menus"></div>
+    <div class="bar"><button class="alt" onclick="addMenu()">Add a menu page</button></div>
+  </section>
+
+  <section>
+    <h2>Web browser</h2>
+    <div class="row"><label style="flex:0 0 120px">Home page</label><input id="home" placeholder="https://..."></div>
+    <h3>Bookmarks</h3>
     <div id="bookmarks"></div>
-    <div class="bar">
-      <button class="alt" onclick="addRow()">Add bookmark</button>
-      <button onclick="save()">Save</button>
-    </div>
-    <h2 style="margin-top:18px">Browser home page</h2>
-    <input id="home" placeholder="https://example.com (optional)">
-    <div id="msg"></div>
+    <div class="bar"><button class="alt" onclick="addBookmark()">Add a bookmark</button></div>
+  </section>
+
+  <section>
+    <h2>Weather and websites</h2>
+    <div class="grid3"><input id="wxname" placeholder="Town name"><input id="wxlat" placeholder="Latitude, e.g. 38.03"><input id="wxlon" placeholder="Longitude, e.g. -78.48"></div>
+    <h3>Websites to watch</h3>
+    <input id="sites" placeholder="example.com, another.org (checked every minute; can be previewed on the TV)">
   </section>
 
   <section>
     <h2>TV browser remote</h2>
-    <img id="screen" alt="What the TV browser shows (click to click there)">
-    <p class="hint">Tap the picture to click on the TV. Type below to fill in search boxes and forms.</p>
+    <img id="screen" alt="What the TV browser shows. Tap to click there." style="display:none">
+    <p id="closed" class="dim">The TV browser isn't open. Open an address below, or press Web browser on the TV.</p>
+    <p class="dim">Tap the picture to click on the TV. Type below to fill in search boxes and forms.</p>
     <div class="row"><input id="url" placeholder="Open a web address or search"><button onclick="openUrl()">Open</button></div>
     <div class="row"><input id="text" placeholder="Type text into the page"><button onclick="typeText(false)">Type</button><button onclick="typeText(true)">Type + Enter</button></div>
     <div class="bar">
@@ -55,43 +88,150 @@
       <button class="alt" onclick="cmd('close')">Close browser</button>
     </div>
   </section>
+
+  <section>
+    <details><summary>Advanced: edit all settings as JSON</summary>
+      <p class="dim" style="margin-top:8px">Everything above, plus settings without a form yet (UPS names, Home Assistant
+        webhooks, morning routine). Saving here replaces the whole settings file.</p>
+      <textarea id="raw" spellcheck="false"></textarea>
+      <div class="bar"><button onclick="saveRaw()">Save JSON</button><button class="alt" onclick="load()">Reload from hub</button></div>
+    </details>
+  </section>
 </main>
+<div id="savebar"><span id="status"></span><button onclick="saveAll()">Save changes</button></div>
+
 <script>
 const $ = (id) => document.getElementById(id);
-let version = -1, size = { width: 1280, height: 720 };
+const TYPES = [["action", "Run an action"], ["menu", "Menu page"], ["screen", "Detail page"],
+               ["preview", "Website preview"], ["browser", "Web browser"], ["setup", "TV app setup"]];
+let full = {}, info = { actions: [] }, version = -1, size = { width: 1280, height: 720 };
 
-function say(text, err) { const m = $("msg"); m.textContent = text; m.className = err ? "err" : ""; }
+function say(text, bad) { const s = $("status"); s.textContent = text; s.className = bad ? "bad" : "ok"; }
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function rowTools(row) {
+  row.querySelector(".x").onclick = () => row.remove();
+  row.querySelectorAll(".mv").forEach((b) => b.onclick = () => {
+    const sib = b.dataset.d === "up" ? row.previousElementSibling : row.nextElementSibling;
+    if (sib) b.dataset.d === "up" ? row.parentNode.insertBefore(row, sib) : row.parentNode.insertBefore(sib, row);
+  });
+}
+const TOOLS = '<button class="mv" data-d="up" title="Move up">▲</button><button class="mv" data-d="down" title="Move down">▼</button><button class="x" title="Remove">✕</button>';
 
-function addRow(b = { name: "", url: "" }) {
-  const row = document.createElement("div");
-  row.className = "row";
-  row.innerHTML = '<input class="name" placeholder="Name"><input class="link" placeholder="https://..."><button class="del" title="Remove">✕</button>';
-  row.querySelector(".name").value = b.name;
-  row.querySelector(".link").value = b.url;
-  row.querySelector(".del").onclick = () => row.remove();
-  $("bookmarks").appendChild(row);
+function splitId(id) {
+  const i = id.indexOf(":");
+  if (i < 0) return ["action", id];
+  return [id.slice(0, i), id.slice(i + 1)];
+}
+function addButton(list, b = { label: "", id: "" }) {
+  const [type, value] = splitId(b.id || "");
+  const row = el(`<div class="row"><input class="lbl" placeholder="Label on the TV" style="flex:1.2">
+    <select class="typ" style="flex:1">${TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>
+    <input class="val" style="flex:1.2" list="actlist">${TOOLS}</div>`);
+  row.querySelector(".lbl").value = b.label || "";
+  row.querySelector(".typ").value = TYPES.some(([v]) => v === type) ? type : "action";
+  row.querySelector(".val").value = value;
+  const hint = () => {
+    const t = row.querySelector(".typ").value, v = row.querySelector(".val");
+    v.placeholder = { action: "action name", menu: "menu page name", screen: "page name, e.g. ups",
+      preview: "website, e.g. example.com", browser: "start address (optional)", setup: "" }[t];
+    v.disabled = t === "setup";
+  };
+  row.querySelector(".typ").onchange = hint; hint();
+  rowTools(row);
+  list.appendChild(row);
+}
+function readButtons(list) {
+  return [...list.children].map((r) => {
+    const t = r.querySelector(".typ").value, v = r.querySelector(".val").value.trim();
+    return { label: r.querySelector(".lbl").value.trim(), id: t === "action" ? v : `${t}:${t === "setup" ? "" : v}` };
+  }).filter((b) => b.label || (b.id && !b.id.endsWith(":")));
+}
+
+function addTv(key = "", name = "", ip = "") {
+  const row = el(`<div class="row"><input class="key" placeholder="Screen id, e.g. living-room" style="flex:1">
+    <input class="nm" placeholder="Name shown, e.g. Living room" style="flex:1"><input class="ip" placeholder="Roku address, e.g. 192.168.1.20" style="flex:1">${TOOLS}</div>`);
+  row.querySelector(".key").value = key; row.querySelector(".nm").value = name; row.querySelector(".ip").value = ip;
+  rowTools(row); $("tvs").appendChild(row);
+}
+function addMenu(key = "", m = { title: "", buttons: [] }) {
+  const box = el(`<div class="menu"><div class="row"><input class="key" placeholder="Menu name (used in buttons)" style="flex:1">
+    <input class="ttl" placeholder="Title on the TV" style="flex:1"><button class="x" title="Remove this menu">✕</button></div>
+    <div class="btns"></div><div class="bar"><button class="alt add">Add a button</button></div></div>`);
+  box.querySelector(".key").value = key; box.querySelector(".ttl").value = m.title || "";
+  box.querySelector(".x").onclick = () => box.remove();
+  const list = box.querySelector(".btns");
+  box.querySelector(".add").onclick = () => addButton(list);
+  (m.buttons || []).forEach((b) => addButton(list, b));
+  $("menus").appendChild(box);
+}
+function addBookmark(b = { name: "", url: "" }) {
+  const row = el(`<div class="row"><input class="nm" placeholder="Name" style="flex:0 0 34%"><input class="url" placeholder="https://..." style="flex:1">${TOOLS}</div>`);
+  row.querySelector(".nm").value = b.name; row.querySelector(".url").value = b.url;
+  rowTools(row); $("bookmarks").appendChild(row);
 }
 
 async function load() {
-  const c = await (await fetch("/api/config")).json();
-  $("bookmarks").innerHTML = "";
-  (c.bookmarks || []).forEach(addRow);
-  if (!(c.bookmarks || []).length) addRow();
-  $("home").value = (c.browser || {}).home || "";
+  [full, info] = await Promise.all([fetch("/api/config/full").then((r) => r.json()), fetch("/api/info").then((r) => r.json())]);
+  $("hubinfo").innerHTML = `Hub address for the TVs: <b>${esc(info.hub_url)}</b> &nbsp;·&nbsp; TV screens version ${esc((info.lib || {}).version || "not built")}`;
+  let dl = $("actlist"); if (!dl) { dl = document.createElement("datalist"); dl.id = "actlist"; document.body.appendChild(dl); }
+  dl.innerHTML = (info.actions || []).map((a) => `<option value="${esc(a)}">`).join("");
+  $("tvs").innerHTML = "";
+  const screens = full.screens || {}, rokus = full.rokus || {};
+  Object.keys(screens).forEach((k) => addTv(k, screens[k], rokus[k] || ""));
+  $("title").value = full.title || "";
+  $("homebuttons").innerHTML = ""; (full.buttons || []).forEach((b) => addButton($("homebuttons"), b));
+  $("menus").innerHTML = ""; Object.entries(full.menus || {}).forEach(([k, m]) => addMenu(k, m));
+  $("home").value = (full.browser || {}).home || "";
+  $("bookmarks").innerHTML = ""; (full.bookmarks || []).forEach(addBookmark);
+  const w = full.weather || {}; $("wxname").value = w.name || ""; $("wxlat").value = w.latitude ?? ""; $("wxlon").value = w.longitude ?? "";
+  $("sites").value = (full.sites || []).join(", ");
+  $("raw").value = JSON.stringify(full, null, 2);
 }
 
-async function save() {
-  const bookmarks = [...document.querySelectorAll("#bookmarks .row")]
-    .map((r) => ({ name: r.querySelector(".name").value.trim(), url: r.querySelector(".link").value.trim() }))
-    .filter((b) => b.name || b.url);
-  const bad = bookmarks.filter((b) => !b.name || !/^https?:\/\/\S+$/.test(b.url));
-  if (bad.length) return say("Each bookmark needs a name and an address starting with http:// or https://", true);
-  const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ bookmarks, browser: { home: $("home").value.trim() } }) });
-  const d = await r.json();
+function collect() {
+  const c = JSON.parse(JSON.stringify(full));          // keeps settings that have no form yet
+  c.screens = {}; c.rokus = {};
+  for (const r of $("tvs").children) {
+    const k = r.querySelector(".key").value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+    if (!k) continue;
+    c.screens[k] = r.querySelector(".nm").value.trim() || k;
+    c.rokus[k] = r.querySelector(".ip").value.trim();
+  }
+  c.title = $("title").value.trim();
+  c.buttons = readButtons($("homebuttons"));
+  c.menus = {};
+  for (const box of $("menus").children) {
+    const k = box.querySelector(".key").value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+    if (k) c.menus[k] = Object.assign({}, (full.menus || {})[k] || {}, { title: box.querySelector(".ttl").value.trim() || k, buttons: readButtons(box.querySelector(".btns")) });
+  }
+  c.browser = Object.assign({}, c.browser || {}, { home: $("home").value.trim() });
+  c.bookmarks = [...$("bookmarks").children].map((r) => ({ name: r.querySelector(".nm").value.trim(), url: r.querySelector(".url").value.trim() })).filter((b) => b.name || b.url);
+  const lat = parseFloat($("wxlat").value), lon = parseFloat($("wxlon").value);
+  if ($("wxname").value.trim() && !isNaN(lat) && !isNaN(lon)) c.weather = { name: $("wxname").value.trim(), latitude: lat, longitude: lon };
+  c.sites = $("sites").value.split(/[\s,]+/).map((s) => s.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter(Boolean);
+  return c;
+}
+function problems(c) {
+  const all = [...c.buttons, ...Object.values(c.menus).flatMap((m) => m.buttons)];
+  if (all.some((b) => !b.label)) return "Every button needs a label.";
+  if (all.some((b) => b.id.startsWith("menu:") && !c.menus[b.id.slice(5)])) return "A button opens a menu page that doesn't exist.";
+  if (c.bookmarks.some((b) => !b.name || !/^https?:\/\/\S+$/.test(b.url))) return "Each bookmark needs a name and an address starting with http:// or https://";
+  if (!Object.keys(c.screens).length) return "Add at least one TV.";
+  return "";
+}
+async function post(c) {
+  const r = await fetch("/api/config/full", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) });
+  const d = await r.json().catch(() => ({ ok: false, error: "the hub didn't answer" }));
   if (!d.ok) return say(d.error || "Couldn't save", true);
-  say(`Saved ${d.bookmarks.length} bookmark(s).`);
-  load();
+  say("Saved. The TVs show it within a minute."); load();
+}
+function saveAll() { const c = collect(), p = problems(c); p ? say(p, true) : post(c); }
+function saveRaw() { let c; try { c = JSON.parse($("raw").value); } catch (e) { return say("That JSON has a mistake: " + e.message, true); } post(c); }
+async function restartTvs() {
+  say("Restarting the app on the TVs...");
+  const d = await (await fetch("/api/tvs/restart", { method: "POST" })).json();
+  say(Object.entries(d.tvs || {}).map(([k, v]) => `${k}: ${v}`).join(" · ") || "No TV addresses set.", Object.values(d.tvs || {}).some((v) => v !== "restarted"));
 }
 
 async function cmd(name, args = {}) {
@@ -102,23 +242,22 @@ async function cmd(name, args = {}) {
 }
 function openUrl() { if ($("url").value.trim()) cmd("open", { url: $("url").value.trim() }); }
 function typeText(enter) { cmd("type", { text: $("text").value, enter }); $("text").value = ""; }
-
 $("screen").onclick = (e) => {
   const r = e.target.getBoundingClientRect();
   cmd("click", { x: (e.clientX - r.left) / r.width * size.width, y: (e.clientY - r.top) / r.height * size.height });
 };
 $("url").onkeydown = (e) => { if (e.key === "Enter") openUrl(); };
 $("text").onkeydown = (e) => { if (e.key === "Enter") typeText(true); };
-
 async function refresh(force) {
   try {
     const s = await (await fetch("/api/browser/state")).json();
     if (s.width) size = s;
     if (s.open && (force || s.version !== version)) { version = s.version; $("screen").src = "/browser/frame.jpg?v=" + s.version; }
-    if (!s.open) $("screen").removeAttribute("src");
-  } catch (e) { /* browser service not running yet */ }
+    $("screen").style.display = s.open ? "block" : "none";
+    $("closed").style.display = s.open ? "none" : "block";
+  } catch (e) { /* browser service not running */ }
 }
-load();
+load().catch((e) => say("Couldn't load the settings: " + e.message, true));
 refresh(true);
 setInterval(refresh, 2000);
 </script>

@@ -4,8 +4,12 @@
 GET  /roku/<screen>.json       screen data for the TV app (static files in www/roku/)
 GET  /setup/                   setup page in a browser: bookmarks, browser home page, type into the TV browser
 GET  /api/health               {"ok": true}
-GET  /api/config               the settings the setup page can change
+GET  /roku/lib.json, lib.zip   the TV screens as a component library (built by build_lib.py), loaded by the TV app
+GET  /api/info                 hub address, screens version, list of actions (for the setup page)
+GET  /api/config               bookmarks and browser home page
 POST /api/config               save them: {"bookmarks": [{"name", "url"}], "browser": {"home"}}
+GET  /api/config/full          the whole config.json;  POST saves a whole config.json (setup page)
+POST /api/tvs/restart          restart the app on every Roku in config "rokus" (loads new screens)
 POST /api/action/<name>        runs actions/<name> (or actions/<name>.py), then rebuilds the screens
 POST /api/preview/<site>       screenshots a configured site for the TV (preview.py)
 POST /api/ups/<name>           another machine's UPS readings (ups/ups_push.py)
@@ -14,7 +18,7 @@ POST /api/ups/<name>           another machine's UPS readings (ups/ups_push.py)
 Env: HUB_BASE (default /srv/roku-ai-hub), HUB_PORT (8090), BROWSER_PORT (8091).
 No login: run it only on a trusted home network, never expose it to the internet.
 """
-import json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -46,6 +50,43 @@ def touch(site):
     path = os.path.join(BASE, "state", f"preview-viewed-{site}")
     with open(path, "a"):
         os.utime(path, None)
+
+
+def check_full_config(c):
+    """Light checks on a whole config.json sent by the setup page. Returns an error text or ''."""
+    if not isinstance(c, dict):
+        return "the settings must be a JSON object"
+    for key, kind in (("buttons", list), ("menus", dict), ("screens", dict), ("rokus", dict),
+                      ("bookmarks", list), ("sites", list)):
+        if key in c and not isinstance(c[key], kind):
+            return f'"{key}" has the wrong shape'
+    lists = [c.get("buttons", [])] + [m.get("buttons", []) for m in c.get("menus", {}).values() if isinstance(m, dict)]
+    for buttons in lists:
+        for b in buttons:
+            if not (isinstance(b, dict) and str(b.get("id", "")).strip() and str(b.get("label", "")).strip()):
+                return "every button needs a label and a type"
+    if not c.get("screens"):
+        return "add at least one TV screen"
+    return ""
+
+
+def restart_tvs(hub_url):
+    """Restart the app on every Roku in config "rokus", so they load the newest screens."""
+    out = {}
+    c = cfg()
+    for room, ip in c.get("rokus", {}).items():
+        if not ip:
+            continue
+        ecp = f"http://{ip}:8060"
+        try:
+            urllib.request.urlopen(urllib.request.Request(ecp + "/keypress/Home", data=b"", method="POST"), timeout=5)
+            time.sleep(2)
+            q = urllib.parse.urlencode({"server": c.get("hub_url") or hub_url, "screen": room})
+            urllib.request.urlopen(urllib.request.Request(f"{ecp}/launch/dev?{q}", data=b"", method="POST"), timeout=8)
+            out[room] = "restarted"
+        except Exception as e:
+            out[room] = f"didn't answer ({e})"
+    return out
 
 
 def clean_bookmarks(items):
@@ -104,6 +145,16 @@ class Handler(SimpleHTTPRequestHandler):
             c = cfg()
             return self.send_json(200, {"bookmarks": c.get("bookmarks", []), "browser": c.get("browser", {}),
                                         "screens": c.get("screens", {})})
+        if path == "/api/config/full":
+            return self.send_json(200, cfg())
+        if path == "/api/info":
+            try:
+                lib = json.load(open(os.path.join(BASE, "www", "roku", "lib.json")))
+            except (OSError, ValueError):
+                lib = {}
+            acts = sorted({os.path.splitext(n)[0] for n in os.listdir(ACTIONS) if not n.startswith(".")}) \
+                if os.path.isdir(ACTIONS) else []
+            return self.send_json(200, {"hub_url": f"http://{self.headers.get('Host', '')}", "lib": lib, "actions": acts})
         if path in ("/setup", "/"):
             self.send_response(302)
             self.send_header("Location", "/setup/")
@@ -117,6 +168,20 @@ class Handler(SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path.startswith("/api/browser/"):
             return self.proxy_browser("POST")
+        if path == "/api/config/full":
+            try:
+                new = self.body_json(limit=1_000_000)
+            except ValueError as e:
+                return self.send_json(400, {"ok": False, "error": f"not valid JSON ({e})"})
+            err = check_full_config(new)
+            if err:
+                return self.send_json(400, {"ok": False, "error": err})
+            new["bookmarks"] = clean_bookmarks(new.get("bookmarks", []))
+            save_cfg(new)
+            rebuild_screens()
+            return self.send_json(200, {"ok": True})
+        if path == "/api/tvs/restart":
+            return self.send_json(200, {"ok": True, "tvs": restart_tvs(f"http://{self.headers.get('Host', '')}")})
         if path == "/api/config":
             try:
                 new = self.body_json()

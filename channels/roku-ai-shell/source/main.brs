@@ -1,14 +1,18 @@
-' SteveNet Display: a heads-up display that pulls a JSON "screen" from a home server.
-' Settings (kept on the Roku between launches) can be set by ECP:
-'   POST http://ROKU_IP:8060/launch/dev?server=http://HUB:8090&screen=living-room
-'   POST http://ROKU_IP:8060/input?cmd=refresh        (reload now, while the app is open)
+' Roku AI Hub: the install-once app. It only knows the hub's address; every screen comes from the hub
+' (a component library at http://HUB/roku/lib.zip), so new features never need a new sideload.
+'
+' Settings are saved on the TV. They can also be set over the network (ECP), for example from the hub:
+'   POST http://ROKU_IP:8060/launch/dev?server=http://HUB_IP:8090&screen=living-room
+'   POST http://ROKU_IP:8060/input?cmd=refresh     reload the current screen now
+'   POST http://ROKU_IP:8060/input?cmd=reload      reload the hub's screens
+'   POST http://ROKU_IP:8060/input?cmd=setup       show the hub-address screen
 sub Main(args as Dynamic)
-    reg = CreateObject("roRegistrySection", "display")
+    reg = CreateObject("roRegistrySection", "hub")
     saveArgs(reg, args)
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")
     screen.SetMessagePort(port)
-    scene = screen.CreateScene("MainScene")
+    scene = screen.CreateScene("Shell")
     screen.Show()
     scene.screenName = regRead(reg, "screen", "default")
     scene.server = regRead(reg, "server", "")
@@ -25,7 +29,7 @@ sub Main(args as Dynamic)
                 scene.screenName = regRead(reg, "screen", "default")
                 scene.server = regRead(reg, "server", "")
             end if
-            if info.cmd <> invalid and info.cmd = "refresh" then scene.refreshNow = true
+            if info.cmd <> invalid then scene.cmd = info.cmd
         end if
     end while
 end sub

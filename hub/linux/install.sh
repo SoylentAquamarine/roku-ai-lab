@@ -19,6 +19,8 @@ mkdir -p "$B/bin" "$B/actions" "$B/state/ups" "$B/www/roku" "$B/www/setup"
 cp "$SRC"/*.py "$SRC"/ups/*.py "$SRC"/browser/*.py "$B/bin/"
 cp "$SRC"/actions/* "$B/actions/"
 cp "$SRC"/web/setup/* "$B/www/setup/"
+# The TV screens: packaged as a component library that the Roku AI Hub app downloads from the hub
+python3 "$SRC/build_lib.py" "$SRC/../channels/roku-ai-ui" "$B/www/roku"
 if [ -n "${HUB_CONFIG:-}" ]; then cp "$HUB_CONFIG" "$B/config.json"
 elif [ ! -f "$B/config.json" ]; then cp "$SRC/config.example.json" "$B/config.json"; echo "Edit $B/config.json (or open http://THIS_BOX:8090/setup/)"; fi
 
@@ -45,5 +47,6 @@ systemctl enable --now $units
 systemctl restart "$N-hub.service"
 [ -z "${NO_BROWSER:-}" ] && systemctl restart "$N-browser.service"
 systemctl start "$N-status.service" || true
-echo "Done. Setup page: http://$(hostname -I 2>/dev/null | awk '{print $1}'):8090/setup/"
+IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}')
+echo "Done. Setup page: http://${IP:-THIS_BOX}:8090/setup/   (on the TV, the Roku AI Hub app asks for ${IP:-THIS_BOX}:8090)"
 echo "Optional: $N-lid.service keeps a laptop running with the lid closed; $N-morning.timer runs actions/morning.py."

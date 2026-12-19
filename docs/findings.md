@@ -50,3 +50,8 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - Roku TVs can't use USB or Bluetooth keyboards. Workaround: the hub's setup page doubles as a phone keyboard and touch pad for the TV browser.
 - App is now a thin shell: home page buttons, `menu:` pages and bookmarks all come from the hub's config.json, so changing them needs no sideload.
 - Hub reorganized for others to install: `hub/linux/install.sh` (tested on Arch) and `hub/windows/install.ps1` (**untested**).
+
+**2026-12-19 | Install-once app (channels/roku-ai-shell + channels/roku-ai-ui, docs/install-once-app.md)**
+- The TV screens are now a SceneGraph component library the hub serves (`/roku/lib.zip`, version in `/roku/lib.json`). The sideloaded app only holds hub-address setup, an error page and a small * menu. **Untested on a TV.**
+- BrighterScript (`npx bsc`) caught two things the TV would have rejected or mishandled: a function call whose arguments ran onto a second line, and a function named `run` (a built-in name; renamed `doRequest`). Worth running before every sideload.
+- `build_lib.py` hashes the library with Windows line endings normalized, so a build on Windows and on Linux get the same version.

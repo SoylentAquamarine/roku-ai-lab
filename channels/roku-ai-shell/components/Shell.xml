@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The install-once app's scene: hub-address setup, loading the hub's screens, and an error/retry page.
+     Once the hub's screens are loaded they take over the whole TV; * on the home screen brings back this app's menu. -->
+<component name="Shell" extends="Scene">
+    <interface>
+        <field id="server" type="string" onChange="onServer" />
+        <field id="screenName" type="string" value="default" />
+        <field id="cmd" type="string" alwaysNotify="true" onChange="onCmd" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Shell.brs" />
+    <children>
+        <Rectangle color="0x0E1621FF" width="1920" height="1080" />
+        <Group id="host" />
+        <Group id="panel">
+            <Rectangle color="0x0E1621FF" width="1920" height="1080" />
+            <Label id="pTitle" translation="[160,140]" width="1600" color="0xFFFFFFFF" text="Roku AI Hub">
+                <Font role="font" uri="font:BoldSystemFontFile" size="72" />
+            </Label>
+            <Label id="pMsg" translation="[160,270]" width="1600" height="330" wrap="true" maxLines="7" color="0x9AD0FFFF">
+                <Font role="font" uri="font:SystemFontFile" size="36" />
+            </Label>
+            <ButtonGroup id="pButtons" translation="[160,640]" layoutDirection="vert" itemSpacings="[16]" minWidth="640" />
+            <Label id="pFoot" translation="[160,1000]" width="1600" color="0x667788FF">
+                <Font role="font" uri="font:SystemFontFile" size="24" />
+            </Label>
+        </Group>
+    </children>
+</component>

@@ -15,6 +15,7 @@ Roku devices can be controlled over your home network, but there isn't much hand
 - [Developer mode](developer-mode.md): turn it on so you can install your own channel.
 - [Battery backup (UPS) status on a Roku](ups-on-roku.md): read a USB UPS with no drivers and show it on the TV.
 - [Detail screens](detail-screens.md): give the TV a full-screen page by writing one JSON file.
+- [One app, installed once](install-once-app.md): the TV app loads its screens from your hub, so it never needs updating.
 - [A clickable web browser on a Roku](remote-browser.md): the hub runs Chromium, the TV shows it, the remote clicks.
 - [Install the hub](https://github.com/SoylentAquamarine/roku-ai-lab/tree/main/hub): Linux (tested) and Windows (untested).
 - [Findings log](findings.md): every experiment so far, with results.

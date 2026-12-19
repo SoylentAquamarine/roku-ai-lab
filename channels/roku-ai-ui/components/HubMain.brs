@@ -30,7 +30,7 @@ sub init()
     initBrowser()
     applyTheme()
     updateClock()
-    setText("title", "SteveNet Display")
+    setText("title", "Roku AI Hub")
     setText("status", "Starting...")
 end sub
 
@@ -47,7 +47,7 @@ end sub
 
 sub fetchScreen()
     if m.top.server = invalid or m.top.server = "" then return
-    m.fetch = CreateObject("roSGNode", "HttpTask")
+    m.fetch = newNode("HubHttpTask")
     if m.current = "" then m.current = m.top.screenName
     m.fetch.url = m.top.server + "/roku/" + m.current + ".json"
     m.fetch.fallbackUrl = m.top.server + "/roku/default.json"
@@ -144,12 +144,16 @@ sub onButton()
         openMenu("menu-" + Mid(id, 6))
         return
     end if
+    if id = "setup:" then
+        m.top.requestSetup = true
+        return
+    end if
     if Left(id, 8) = "browser:" then
         startBrowser(Mid(id, 9))
         return
     end if
     setText("lastAction", "Sending " + m.btns.buttons[i] + "...")
-    m.action = CreateObject("roSGNode", "HttpTask")
+    m.action = newNode("HubHttpTask")
     m.action.method = "POST"
     m.action.url = m.top.server + "/api/action/" + id
     m.action.observeField("result", "onActionDone")
@@ -215,7 +219,7 @@ sub startPreview(site as String)
     m.previewGroup.visible = true
     m.top.setFocus(true)
     m.previewInfo.text = "Loading " + site + "...  (taking a fresh screenshot)"
-    m.capture = CreateObject("roSGNode", "HttpTask")
+    m.capture = newNode("HubHttpTask")
     m.capture.method = "POST"
     m.capture.url = m.top.server + "/api/preview/" + site
     m.capture.observeField("result", "onPreviewIndex")
@@ -224,7 +228,7 @@ end sub
 
 sub pollPreview()
     if m.mode <> "preview" then return
-    m.poll = CreateObject("roSGNode", "HttpTask")
+    m.poll = newNode("HubHttpTask")
     m.poll.url = m.top.server + "/preview/" + m.site + "/index.json"
     m.poll.observeField("result", "onPollIndex")
     m.poll.control = "run"
@@ -298,7 +302,7 @@ end sub
 
 sub fetchDetail()
     if m.mode <> "detail" then return
-    m.detailFetch = CreateObject("roSGNode", "HttpTask")
+    m.detailFetch = newNode("HubHttpTask")
     m.detailFetch.url = m.top.server + "/roku/" + m.detailName + ".json"
     m.detailFetch.observeField("result", "onDetail")
     m.detailFetch.control = "run"
@@ -408,4 +412,11 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     return true
+end function
+
+' Components from this library may need the library prefix when created from code.
+function newNode(name as String) as Object
+    n = CreateObject("roSGNode", name)
+    if n = invalid then n = CreateObject("roSGNode", "RokuAiUi:" + name)
+    return n
 end function

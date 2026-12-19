@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- One GET request off the UI thread: set url, then control="run". result = { ok, data | error } -->
+<component name="ShellHttp" extends="Task">
+    <interface>
+        <field id="url" type="string" />
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/ShellHttp.brs" />
+</component>

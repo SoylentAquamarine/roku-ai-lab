@@ -61,7 +61,7 @@ sub browserCmd(cmd as String, args as Object)
         return
     end if
     m.bBusy = true
-    m.bTask = CreateObject("roSGNode", "HttpTask")
+    m.bTask = newNode("HubHttpTask")
     m.bTask.method = "POST"
     m.bTask.url = m.top.server + "/api/browser/" + cmd
     m.bTask.body = FormatJson(args)
@@ -87,7 +87,7 @@ end sub
 
 sub pollBrowser()
     if m.mode <> "browser" or m.bBusy then return
-    m.bPollTask = CreateObject("roSGNode", "HttpTask")
+    m.bPollTask = newNode("HubHttpTask")
     m.bPollTask.url = m.top.server + "/api/browser/state"
     m.bPollTask.observeField("result", "onBrowserPoll")
     m.bPollTask.control = "run"
@@ -253,7 +253,7 @@ sub showKeyboard(title as String, purpose as String, text as String)
         kb.buttons = ["Go", "Cancel"]
     end if
     kb.observeField("buttonSelected", "onKeyboard")
-    m.top.dialog = kb
+    m.top.getScene().dialog = kb
     m.kb = kb
 end sub
 

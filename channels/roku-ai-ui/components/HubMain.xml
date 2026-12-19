@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Home screen + menus (menu:), detail pages (screen:), website previews (preview:) and the remote browser (browser:).
      Everything shown comes from the hub as JSON, so most changes need no new sideload. -->
-<component name="MainScene" extends="Scene">
+<component name="HubMain" extends="Group">
     <interface>
         <field id="server" type="string" onChange="onSettings" />
         <field id="screenName" type="string" value="default" />
         <field id="refreshNow" type="boolean" alwaysNotify="true" onChange="fetchScreen" />
+        <!-- set by a button with id "setup:"; the shell app then shows its hub-address screen -->
+        <field id="requestSetup" type="boolean" alwaysNotify="true" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
-    <script type="text/brightscript" uri="pkg:/components/Browser.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/HubMain.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/Browser.brs" />
     <children>
         <Rectangle id="bg" color="0x0E1621FF" width="1920" height="1080" />
         <Label id="clock" translation="[100,40]" width="900">

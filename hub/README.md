@@ -1,11 +1,13 @@
 # roku-ai-hub
 
-The home server behind the Roku display app (`channels/stevenet-display`). The TV app is a thin shell: it draws
-whatever JSON the hub sends and sends button presses back. Everything else lives here, so most changes need no
-new sideload.
+The home server behind the **Roku AI Hub** TV app. The app (`channels/roku-ai-shell`) is installed once and only
+knows the hub's address; it downloads its screens (`channels/roku-ai-ui`) from the hub, so TVs never need another
+sideload. See [docs/install-once-app.md](../docs/install-once-app.md).
 
 | Feature | Files | Status |
 |---|---|---|
+| Install-once TV app that loads its screens from the hub | `channels/roku-ai-shell`, `build_lib.py` | Written 2026-12-19, not yet tested on a TV |
+| Setup page: TVs, buttons, menu pages, bookmarks, weather, websites, raw JSON | `web/setup/` | Tested in a browser |
 | Home screen, menus, status cards, buttons | `hub_server.py`, `update_status.py`, `actions/` | Tested (Arch Linux, Roku OS 16) |
 | Setup page in any browser (bookmarks, browser home page, type into the TV browser) | `web/setup/` → `http://HUB:8090/setup/` | Written 2026-12-19, testing |
 | Remote web browser on the TV (cursor, click, scroll, type) | `browser/browser_service.py` | Written 2026-12-19, testing |
@@ -37,16 +39,17 @@ powershell -ExecutionPolicy Bypass -File hub\windows\install.ps1
 It installs to `C:\roku-ai-hub` and runs as Windows scheduled tasks. UPS monitoring isn't available on Windows yet.
 If you try it, please tell us what happened.
 
-## Point the TV at it
+## Put the app on a TV (once)
 
-Sideload the app (see [docs/developer-mode.md](../docs/developer-mode.md) and `tools/sideload.ps1`), then once:
+Turn on developer mode on the TV ([docs/developer-mode.md](../docs/developer-mode.md)), then from Windows:
 
+```powershell
+.\tools\build-channel.ps1 -Channel channels\roku-ai-shell
+.\tools\sideload.ps1 -Roku ROKU_IP -Zip build\roku-ai-shell.zip
 ```
-POST http://ROKU_IP:8060/launch/dev?server=http://HUB_IP:8090&screen=default
-```
 
-The TV remembers the hub address.
-
+The app asks for the hub's address (like `192.168.1.50:8090`). After that, everything is set on the setup page,
+`http://HUB_IP:8090/setup/`: TVs, home buttons, menu pages, bookmarks, weather, websites.
 ## Button ids (config.json `buttons` and `menus`)
 
 | id | What the TV does |
@@ -56,6 +59,7 @@ The TV remembers the hub address.
 | `screen:<name>` | full-screen detail page from `www/roku/<name>.json` ([docs/detail-screens.md](../docs/detail-screens.md)) |
 | `preview:<site>` | screenshot viewer for a site listed in `sites` |
 | `browser:` or `browser:<url>` | the remote web browser |
+| `setup:` | the app's hub-address screen |
 
 ## Remote browser controls on the TV
 

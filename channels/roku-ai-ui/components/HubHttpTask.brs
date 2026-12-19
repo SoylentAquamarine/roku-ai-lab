@@ -1,8 +1,8 @@
 sub init()
-    m.top.functionName = "run"
+    m.top.functionName = "doRequest"
 end sub
 
-sub run()
+sub doRequest()
     r = request(m.top.url)
     if r.code = 404 and m.top.fallbackUrl <> "" then r = request(m.top.fallbackUrl)
     if r.code = 200 then

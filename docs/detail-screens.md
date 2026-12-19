@@ -1,6 +1,6 @@
 # Detail screens: a full-screen page from one JSON file
 
-The display app (`channels/stevenet-display`) can open a full-screen detail page from a button.
+The display app (`channels/roku-ai-ui`) can open a full-screen detail page from a button.
 The first one is the UPS page ([ups-on-roku.md](ups-on-roku.md)), but nothing in the app is UPS-specific:
 any script that writes the JSON below gets a page on the TV.
 
