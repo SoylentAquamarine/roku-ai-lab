@@ -20,6 +20,8 @@ Website: https://soylentaquamarine.github.io/roku-ai-lab/
 | Heads-up display that pulls JSON from a home server, with buttons that run actions | `channels/stevenet-display` | Tested (first version) |
 | Full-screen detail pages from JSON (`screen:` buttons) | `channels/stevenet-display`, [docs/detail-screens.md](docs/detail-screens.md) | Written, untested on TV |
 | UPS (battery backup) status on the TV, no drivers | `hub/ups`, [docs/ups-on-roku.md](docs/ups-on-roku.md) | Hub side tested |
+| Clickable web browser on the TV (hub runs Chromium, TV shows it) | `hub/browser`, [docs/remote-browser.md](docs/remote-browser.md) | Hub tested, TV untested |
+| Install the hub yourself (Linux tested, Windows untested) | [hub/README.md](hub/README.md) | Linux tested |
 
 Details: [docs/ecp.md](docs/ecp.md) and [docs/developer-mode.md](docs/developer-mode.md). Running log of discoveries: [docs/findings.md](docs/findings.md).
 
@@ -66,3 +68,4 @@ Append only. Newest at the bottom. Format: date time (time zone) | agent | refer
 - 2026-12-17 15:15 (America/New_York) | claude-chat (for Steve) | AI-HQ task 2026-12-17-roku-ai-dashboard | Added the first sideloaded channel and its build and install scripts. Installed it on a Philips Roku TV (Roku OS 16.0.4): it opened through ECP /launch/dev and reported as app id dev. | channels/hello-ai/*, tools/build-channel.ps1, tools/sideload.ps1, docs/findings.md, docs/ecp.md, docs/developer-mode.md, README.md | Worked on the first try.
 - 2026-12-17 15:35 (America/New_York) | claude-chat (for Steve) | AI-HQ task 2026-12-17-roku-ai-hub | Added channels/stevenet-display v0.2.2: pulls a JSON screen from a home server, with a clock, weather, status cards and action buttons. Tested on a Philips Roku TV (Roku OS 16.0.4): the screen loads, the /input refresh works, and a button press ran an action on the server. The first build didn't compile because box/val are reserved words. | channels/stevenet-display/*, docs/findings.md, README.md | Working. The public server (roku-ai-hub) is planned next; see the AI-HQ task.
 2026-12-19 00:40 (EST) | claude-stevelaptop | UPS page | Added hub/ups (UPS reader, collector, pusher), screen: detail pages in stevenet-display v0.4.0, docs/ups-on-roku.md, docs/detail-screens.md, findings entry | hub/ups/*, channels/stevenet-display/*, docs/* | hub tested on two Liebert PST5; TV page untested
+2026-12-19 02:10 (EST) | claude-stevelaptop | remote browser + hub cleanup | Remote browser (hub/browser), setup page (hub/web), menus and bookmarks from config, app v0.5.0, hub moved into this repo with Linux installer and untested Windows installer | hub/*, channels/stevenet-display/*, docs/remote-browser.md | hub tested on Arch; TV side and Windows untested

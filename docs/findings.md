@@ -43,3 +43,10 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - The second machine pushes readings to the hub (`POST /api/ups/<name>`) every minute; the hub logs history for 30 days and writes `www/roku/ups.json`. Tested.
 - New app feature: buttons with id `screen:<name>` open `/roku/<name>.json` as a full-screen page (docs/detail-screens.md). **Untested on the TV** (not sideloaded yet).
 - Gotcha: PowerShell -> ssh dropped the backslash in `sed "s/\r$//"`, which then deleted every trailing `r` in our Python files.
+
+**2026-12-19 | hub on Arch Linux | Remote web browser (hub/browser, docs/remote-browser.md)**
+- Headless Chromium through Playwright (Python) in a venv; `playwright install chromium` downloads Chrome Headless Shell (~130 MB). Opening a page, scrolling and a 1280x720 JPEG screenshot (~130 KB) each took about a second. Tested on the hub.
+- TV side (cursor, OK to click, * menu, Roku keyboard dialog) in app v0.5.0: **untested on the TV**.
+- Roku TVs can't use USB or Bluetooth keyboards. Workaround: the hub's setup page doubles as a phone keyboard and touch pad for the TV browser.
+- App is now a thin shell: home page buttons, `menu:` pages and bookmarks all come from the hub's config.json, so changing them needs no sideload.
+- Hub reorganized for others to install: `hub/linux/install.sh` (tested on Arch) and `hub/windows/install.ps1` (**untested**).

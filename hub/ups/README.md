@@ -26,7 +26,7 @@ sudo python3 ups_read.py --raw    # include unnamed vendor values too
 ```
 
 Run `ups_collect.py` from a systemd timer every 60 s (as root, or give your user access to the UPS's
-hidraw device). Paths default to `/srv/stevenet-hub`; change `BASE` at the top for your setup.
+hidraw device). Files live under `HUB_BASE` (default `/srv/roku-ai-hub`). `hub/linux/install.sh` sets all of this up.
 
 **Tested:** two Vertiv Liebert PST5 UPSes, one on Arch Linux (kernel 7.0) and one on Batocera (kernel 6.18).
 Other HID power devices (APC, CyberPower, Eaton) use the same USB standard and should work, but are **untested**.
