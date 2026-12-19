@@ -55,3 +55,7 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - The TV screens are now a SceneGraph component library the hub serves (`/roku/lib.zip`, version in `/roku/lib.json`). The sideloaded app only holds hub-address setup, an error page and a small * menu. **Untested on a TV.**
 - BrighterScript (`npx bsc`) caught two things the TV would have rejected or mishandled: a function call whose arguments ran onto a second line, and a function named `run` (a built-in name; renamed `doRequest`). Worth running before every sideload.
 - `build_lib.py` hashes the library with Windows line endings normalized, so a build on Windows and on Linux get the same version.
+
+**2026-12-19 16:20 | Philips 60" Roku TV, Roku OS 16.0.4 | First run of the install-once app (v1.0.0)**
+- The app installed and started. Bug: with no hub saved, the setup page showed no message or buttons (setting a field to the value it already has fires no observer). Fixed in 1.0.1 with an explicit start command.
+- Sent the hub address with ECP `POST :8060/input?server=...`: the app fetched `lib.json` but the ComponentLibrary went straight to `failed` **without ever requesting lib.zip** (hub log). Cause unknown; the URL had a `?v=` query. 1.0.1 tries `lib-<version>.zip` then `lib.zip`, reports each step to the hub's log (`GET /api/tvlog?m=...`), and falls back to a copy of the screens built into the app.

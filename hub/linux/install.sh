@@ -20,7 +20,7 @@ cp "$SRC"/*.py "$SRC"/ups/*.py "$SRC"/browser/*.py "$B/bin/"
 cp "$SRC"/actions/* "$B/actions/"
 cp "$SRC"/web/setup/* "$B/www/setup/"
 # The TV screens: packaged as a component library that the Roku AI Hub app downloads from the hub
-python3 "$SRC/build_lib.py" "$SRC/../channels/roku-ai-ui" "$B/www/roku"
+python3 "$SRC/build_lib.py" "$SRC/../channels/roku-ai-ui" "$B/www/roku" "$SRC/../channels/roku-ai-shell"
 if [ -n "${HUB_CONFIG:-}" ]; then cp "$HUB_CONFIG" "$B/config.json"
 elif [ ! -f "$B/config.json" ]; then cp "$SRC/config.example.json" "$B/config.json"; echo "Edit $B/config.json (or open http://THIS_BOX:8090/setup/)"; fi
 

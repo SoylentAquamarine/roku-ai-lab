@@ -4,7 +4,7 @@ sub init()
     m.host = m.top.findNode("host")
     m.btns = m.top.findNode("pButtons")
     m.btns.observeField("buttonSelected", "onPanelButton")
-    m.top.findNode("pFoot").text = "Roku AI Hub app 1.0  ·  the screens come from your hub, so this app never needs updating"
+    m.top.findNode("pFoot").text = "Roku AI Hub app 1.0.1  ·  the screens come from your hub, so this app never needs updating"
     m.ui = invalid
     m.lib = invalid
     m.libVersion = ""
@@ -22,7 +22,9 @@ end sub
 
 sub onCmd()
     c = m.top.cmd
-    if c = "setup" then
+    if c = "start" then
+        if m.state = "starting" then onServer()
+    else if c = "setup" then
         showSetup()
     else if c = "reload" then
         connect()
@@ -62,22 +64,52 @@ sub onLibInfo()
         return
     end if
     m.libVersion = version
+    ' Ways to ask for the library, tried in order until one loads
+    m.libUris = [m.top.server + "/roku/lib-" + version + ".zip", m.top.server + "/roku/lib.zip"]
+    m.libTry = 0
+    loadLib()
+end sub
+
+sub loadLib()
+    uri = m.libUris[m.libTry]
+    report("loading library " + uri)
     m.lib = CreateObject("roSGNode", "ComponentLibrary")
     m.lib.id = "RokuAiUi"
+    m.lib.uri = uri
     m.lib.observeField("loadStatus", "onLibStatus")
     m.top.appendChild(m.lib)
-    m.lib.uri = m.top.server + "/roku/lib.zip?v=" + version
 end sub
 
 sub onLibStatus()
     st = m.lib.loadStatus
+    report("library " + m.lib.uri + ": " + st)
     if st = "ready" then
         startUi()
     else if st = "failed" then
         m.top.removeChild(m.lib)
         m.lib = invalid
-        showError("The hub answered, but its TV screens (lib.zip) didn't load. Check the hub's install, then try again.")
+        m.libTry = m.libTry + 1
+        if m.libTry < m.libUris.Count() then
+            loadLib()
+            return
+        end if
+        ' Fall back to the copy of the screens built into this app, so the TV still works
+        m.useBuiltIn = true
+        startUi()
     end if
+end sub
+
+' Send a line to the hub's log (its web server logs every request), and to the debug console.
+sub report(text as String)
+    print "[Roku AI Hub] "; text
+    if m.top.server = "" then return
+    t = CreateObject("roSGNode", "ShellHttp")
+    t.url = m.top.server + "/api/tvlog"
+    t.note = text
+    t.control = "run"
+    if m.reports = invalid then m.reports = []
+    m.reports.Push(t)            ' keep the task alive until it finishes
+    if m.reports.Count() > 10 then m.reports.Shift()
 end sub
 
 sub startUi()
@@ -85,10 +117,14 @@ sub startUi()
         m.host.removeChild(m.ui)
         m.ui = invalid
     end if
-    ui = CreateObject("roSGNode", "RokuAiUi:HubMain")
-    if ui = invalid then ui = CreateObject("roSGNode", "HubMain")
+    ui = invalid
+    if m.useBuiltIn <> true then ui = CreateObject("roSGNode", "RokuAiUi:HubMain")
     if ui = invalid then
-        showError("The hub's screens loaded, but the main screen (HubMain) is missing from them.")
+        ui = CreateObject("roSGNode", "HubMain")    ' the copy built into this app
+        if ui <> invalid then report("using the screens built into the app")
+    end if
+    if ui = invalid then
+        showError("The hub answered, but its TV screens didn't load, and this app has no built-in copy.")
         return
     end if
     ui.screenName = m.top.screenName

@@ -6,7 +6,9 @@ sub doRequest()
     ut = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
     ut.SetMessagePort(port)
-    ut.SetUrl(m.top.url)
+    url = m.top.url
+    if m.top.note <> "" then url = url + "?m=" + ut.Escape(m.top.note)
+    ut.SetUrl(url)
     ut.RetainBodyOnError(true)
     if not ut.AsyncGetToString() then
         m.top.result = { ok: false, error: "couldn't start the request" }

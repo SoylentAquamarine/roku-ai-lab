@@ -31,7 +31,7 @@ Copy-Item "$src\*.py", "$src\ups\*.py", "$src\browser\*.py" (Join-Path $HubBase 
 Copy-Item "$src\actions\*.py" (Join-Path $HubBase 'actions') -Force
 Copy-Item "$src\web\setup\*" (Join-Path $HubBase 'www\setup') -Force
 # The TV screens: packaged as a component library that the Roku AI Hub app downloads from the hub
-& $py "$src\build_lib.py" "$src\..\channels\roku-ai-ui" (Join-Path $HubBase 'www\roku')
+& $py "$src\build_lib.py" "$src\..\channels\roku-ai-ui" (Join-Path $HubBase 'www\roku') "$src\..\channels\roku-ai-shell"
 $cfg = Join-Path $HubBase 'config.json'
 if (-not (Test-Path $cfg)) { Copy-Item "$src\config.example.json" $cfg; "Edit $cfg, or open http://localhost:8090/setup/ after install." }
 

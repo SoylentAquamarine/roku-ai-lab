@@ -173,7 +173,8 @@ function addBookmark(b = { name: "", url: "" }) {
 
 async function load() {
   [full, info] = await Promise.all([fetch("/api/config/full").then((r) => r.json()), fetch("/api/info").then((r) => r.json())]);
-  $("hubinfo").innerHTML = `Hub address for the TVs: <b>${esc(info.hub_url)}</b> &nbsp;·&nbsp; TV screens version ${esc((info.lib || {}).version || "not built")}`;
+  $("hubinfo").innerHTML = `Hub address for the TVs: <b>${esc(info.hub_url)}</b> &nbsp;·&nbsp; TV screens version ${esc((info.lib || {}).version || "not built")}`
+    + ((info.lib || {}).app ? ` &nbsp;·&nbsp; <a href="/roku/roku-ai-shell.zip" style="color:var(--soft)">Download the TV app</a> (sideload it once)` : "");
   let dl = $("actlist"); if (!dl) { dl = document.createElement("datalist"); dl.id = "actlist"; document.body.appendChild(dl); }
   dl.innerHTML = (info.actions || []).map((a) => `<option value="${esc(a)}">`).join("");
   $("tvs").innerHTML = "";

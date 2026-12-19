@@ -16,6 +16,7 @@ sub Main(args as Dynamic)
     screen.Show()
     scene.screenName = regRead(reg, "screen", "default")
     scene.server = regRead(reg, "server", "")
+    scene.cmd = "start"   ' with no saved hub, setting server to "" changes nothing, so start explicitly
     input = CreateObject("roInput")
     input.SetMessagePort(port)
     while true
