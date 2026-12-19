@@ -27,6 +27,9 @@ Tested 2026-12-17 (Philips Roku TV, Roku OS 16.0.4) with `channels/hello-ai`:
 ```
 `sideload.ps1` posts the zip to `http://ROKU_IP/plugin_install` (digest sign-in as `rokudev`), then opens it with ECP `POST :8060/launch/dev`. Installing a new zip replaces the old sideloaded channel.
 
+For the Roku AI Hub app, use `channels\roku-ai-shell` (build zip `build\roku-ai-shell.zip`). It's the only app a TV
+needs; its screens come from the hub. See [the website's setup steps](index.md).
+
 ## Not tried yet
 - Whether the sideloaded channel survives a restart.
 - Removing it from a script, and taking screenshots of it (the developer server has pages for both).
