@@ -9,6 +9,8 @@ GET  /api/info                 hub address, screens version, list of actions (fo
 GET  /api/config               bookmarks and browser home page
 POST /api/config               save them: {"bookmarks": [{"name", "url"}], "browser": {"home"}}
 GET  /api/config/full          the whole config.json;  POST saves a whole config.json (setup page)
+GET  /api/tvlog?m=<text>       a TV app logging a step (debug logging: config "debug": true) -> state/tvlog.log
+GET  /api/tvlog/view           the last 300 lines of the TV log, as text
 POST /api/tvs/restart          restart the app on every Roku in config "rokus" (loads new screens)
 POST /api/action/<name>        runs actions/<name> (or actions/<name>.py), then rebuilds the screens
 POST /api/preview/<site>       screenshots a configured site for the TV (preview.py)
@@ -50,6 +52,20 @@ def touch(site):
     path = os.path.join(BASE, "state", f"preview-viewed-{site}")
     with open(path, "a"):
         os.utime(path, None)
+
+
+TVLOG = os.path.join(BASE, "state", "tvlog.log")
+
+
+def log_tv(ip, note):
+    """Append one line from a TV to state/tvlog.log (kept under ~1 MB)."""
+    try:
+        if os.path.getsize(TVLOG) > 1_000_000:
+            os.replace(TVLOG, TVLOG + ".1")
+    except OSError:
+        pass
+    with open(TVLOG, "a", encoding="utf-8") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {ip}  {note}\n")
 
 
 def check_full_config(c):
@@ -147,6 +163,23 @@ class Handler(SimpleHTTPRequestHandler):
                                         "screens": c.get("screens", {})})
         if path == "/api/config/full":
             return self.send_json(200, cfg())
+        if path == "/api/tvlog":
+            # A TV app reporting a step (always for loading, and everything when config "debug" is on)
+            q = urllib.parse.parse_qs(self.path.partition("?")[2])
+            note = (q.get("m") or [""])[0][:500].replace("\n", " ")
+            log_tv(self.client_address[0], note)
+            return self.send_json(200, {"ok": True})
+        if path == "/api/tvlog/view":
+            try:
+                lines = open(TVLOG, encoding="utf-8", errors="replace").read().splitlines()[-300:]
+            except OSError:
+                lines = ["(no TV log yet)"]
+            body = ("\n".join(lines) + "\n").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
         if path == "/api/info":
             try:
                 lib = json.load(open(os.path.join(BASE, "www", "roku", "lib.json")))

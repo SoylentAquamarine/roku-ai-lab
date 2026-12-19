@@ -9,10 +9,23 @@
   "buttons": [
     { "id": "browser:", "label": "Web browser" },
     { "id": "menu:status", "label": "Home network" },
+    { "id": "menu:lights", "label": "Lights" },
     { "id": "day-mode", "label": "Day mode" },
-    { "id": "night-mode", "label": "Night mode" }
+    { "id": "night-mode", "label": "Night mode" },
+    { "id": "menu:help", "label": "Help" }
   ],
+  "debug": false,
   "menus": {
+    "lights": {
+      "title": "Lights",
+      "message": "These send Home Assistant webhooks (ha_webhooks in config.json). Until those are set, they say 'not connected yet'.",
+      "buttons": [
+        { "id": "lights-on", "label": "All on" },
+        { "id": "lights-off", "label": "All off" },
+        { "id": "lights-dim", "label": "Dim" },
+        { "id": "lights-sunrise", "label": "Sunrise" }
+      ]
+    },
     "status": {
       "title": "Home network",
       "buttons": [
@@ -28,5 +41,5 @@
   "sites": [],
   "ups_labels": { "hp-laptop": "UPS on the hub" },
   "morning": { "room": "living-room", "sunrise_minutes": 10 },
-  "ha_webhooks": { "day-mode": "", "night-mode": "", "sunrise": "" }
+  "ha_webhooks": { "day-mode": "", "night-mode": "", "sunrise": "", "lights-on": "", "lights-off": "", "lights-dim": "", "lights-sunrise": "" }
 }

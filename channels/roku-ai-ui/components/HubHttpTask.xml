@@ -6,6 +6,7 @@
         <field id="fallbackUrl" type="string" />
         <field id="method" type="string" value="GET" />
         <field id="body" type="string" />
+        <field id="note" type="string" />
         <field id="result" type="assocarray" />
     </interface>
     <script type="text/brightscript" uri="libpkg:/components/HubHttpTask.brs" />

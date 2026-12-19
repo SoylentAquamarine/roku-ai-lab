@@ -25,7 +25,9 @@ function request(url as String) as Object
     ut.SetMessagePort(port)
     sep = "?"
     if Instr(1, url, "?") > 0 then sep = "&"
-    ut.SetUrl(url + sep + "t=" + CreateObject("roDateTime").AsSeconds().ToStr())
+    extra = ""
+    if m.top.note <> "" then extra = "&m=" + ut.Escape(m.top.note)
+    ut.SetUrl(url + sep + "t=" + CreateObject("roDateTime").AsSeconds().ToStr() + extra)
     ut.RetainBodyOnError(true)
     if m.top.method = "POST" then
         ut.SetRequest("POST")

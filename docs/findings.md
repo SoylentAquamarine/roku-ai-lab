@@ -59,3 +59,9 @@ Format: **date | device and Roku OS | what we tried | what happened**
 **2026-12-19 16:20 | Philips 60" Roku TV, Roku OS 16.0.4 | First run of the install-once app (v1.0.0)**
 - The app installed and started. Bug: with no hub saved, the setup page showed no message or buttons (setting a field to the value it already has fires no observer). Fixed in 1.0.1 with an explicit start command.
 - Sent the hub address with ECP `POST :8060/input?server=...`: the app fetched `lib.json` but the ComponentLibrary went straight to `failed` **without ever requesting lib.zip** (hub log). Cause unknown; the URL had a `?v=` query. 1.0.1 tries `lib-<version>.zip` then `lib.zip`, reports each step to the hub's log (`GET /api/tvlog?m=...`), and falls back to a copy of the screens built into the app.
+
+**2026-12-19 16:23-16:35 | Philips 60" Roku TV, Roku OS 16.0.4 | Install-once app works (1.0.1)**
+- **Tested:** the ComponentLibrary loaded from `http://HUB:8090/roku/lib-<version>.zip` (`ready` in about a second) and the home screen, menus and UPS page ran from it. The earlier URL `lib.zip?v=<version>` failed instantly without any download: **don't put a query string in a ComponentLibrary uri.**
+- **Tested:** changing the screens on the hub and pressing "Restart the app on the TVs" (ECP Home + launch/dev) brought the new version to the TV with no sideload.
+- Bug found by Steve: in the web browser, OK pressed the home screen's button underneath. Cause: the screens are now a **Group** inside the app's Scene, and a Group doesn't take remote focus unless its `focusable` field is true. Fixed in the library (no sideload).
+- Added debug logging switched from the hub (config `debug`; setup page checkbox): the TV sends each step to `GET /api/tvlog?m=...`, readable at `/api/tvlog/view`.

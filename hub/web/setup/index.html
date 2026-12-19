@@ -90,6 +90,14 @@
   </section>
 
   <section>
+    <h2>Troubleshooting</h2>
+    <div class="row"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="debug" style="width:auto">
+      Debug logging: the TVs report every button, key and browser step to the hub</label></div>
+    <p class="dim">Read it here: <a href="/api/tvlog/view" target="_blank" style="color:var(--soft)">TV log</a>
+      (also a button on the TV's Help page). Turn it off when you're done; it's a lot of messages.</p>
+  </section>
+
+  <section>
     <details><summary>Advanced: edit all settings as JSON</summary>
       <p class="dim" style="margin-top:8px">Everything above, plus settings without a form yet (UPS names, Home Assistant
         webhooks, morning routine). Saving here replaces the whole settings file.</p>
@@ -187,6 +195,7 @@ async function load() {
   $("bookmarks").innerHTML = ""; (full.bookmarks || []).forEach(addBookmark);
   const w = full.weather || {}; $("wxname").value = w.name || ""; $("wxlat").value = w.latitude ?? ""; $("wxlon").value = w.longitude ?? "";
   $("sites").value = (full.sites || []).join(", ");
+  $("debug").checked = !!full.debug;
   $("raw").value = JSON.stringify(full, null, 2);
 }
 
@@ -210,13 +219,14 @@ function collect() {
   c.bookmarks = [...$("bookmarks").children].map((r) => ({ name: r.querySelector(".nm").value.trim(), url: r.querySelector(".url").value.trim() })).filter((b) => b.name || b.url);
   const lat = parseFloat($("wxlat").value), lon = parseFloat($("wxlon").value);
   if ($("wxname").value.trim() && !isNaN(lat) && !isNaN(lon)) c.weather = { name: $("wxname").value.trim(), latitude: lat, longitude: lon };
+  c.debug = $("debug").checked;
   c.sites = $("sites").value.split(/[\s,]+/).map((s) => s.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter(Boolean);
   return c;
 }
 function problems(c) {
   const all = [...c.buttons, ...Object.values(c.menus).flatMap((m) => m.buttons)];
   if (all.some((b) => !b.label)) return "Every button needs a label.";
-  if (all.some((b) => b.id.startsWith("menu:") && !c.menus[b.id.slice(5)])) return "A button opens a menu page that doesn't exist.";
+  if (all.some((b) => b.id.startsWith("menu:") && b.id !== "menu:help" && !c.menus[b.id.slice(5)])) return "A button opens a menu page that doesn't exist.";
   if (c.bookmarks.some((b) => !b.name || !/^https?:\/\/\S+$/.test(b.url))) return "Each bookmark needs a name and an address starting with http:// or https://";
   if (!Object.keys(c.screens).length) return "Add at least one TV.";
   return "";

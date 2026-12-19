@@ -4,6 +4,10 @@ sub init()
         night: { bg: "0x000000FF", text: "0xB0453AFF", soft: "0x8A3A30FF", dim: "0x4A2420FF", card: "0x140808FF" }
     }
     m.stateColors = { ok: "0x3FB950FF", warn: "0xD29922FF", bad: "0xF85149FF" }
+    ' Inside the app this screen is a Group, and a Group only takes remote-control focus when focusable is on.
+    m.top.focusable = true
+    m.debug = false       ' turned on from the hub's setup page (config "debug"); sends a log line per step
+    m.dbgTasks = []
     m.buttonIds = []
     m.buttonLabels = ""
     m.theme = "day"
@@ -79,6 +83,7 @@ sub render(d as Object)
         setText("wxPlace", s(d.weather.place))
     end if
     if d.bookmarks <> invalid then m.bookmarks = d.bookmarks
+    m.debug = (d.debug = true)
     drawCards(d.cards)
     setText("message", s(d.message))
     setText("lastAction", s(d.last_action))
@@ -132,6 +137,7 @@ sub onButton()
     i = m.btns.buttonSelected
     if i < 0 or i >= m.buttonIds.Count() then return
     id = m.buttonIds[i]
+    dbg("button " + id + " on screen " + m.current)
     if Left(id, 8) = "preview:" then
         startPreview(Mid(id, 9))
         return
@@ -419,4 +425,22 @@ function newNode(name as String) as Object
     n = CreateObject("roSGNode", name)
     if n = invalid then n = CreateObject("roSGNode", "RokuAiUi:" + name)
     return n
+end function
+
+' Debug log: when the hub's config has "debug": true, each step is sent to the hub (GET /api/tvlog?m=...),
+' which writes it to its tvlog file. Nothing is sent when debug is off.
+sub dbg(text as String)
+    print "[roku-ai-ui] "; text
+    if not m.debug or m.top.server = "" then return
+    t = newNode("HubHttpTask")
+    t.url = m.top.server + "/api/tvlog"
+    t.note = text
+    t.control = "run"
+    m.dbgTasks.Push(t)
+    if m.dbgTasks.Count() > 20 then m.dbgTasks.Shift()
+end sub
+
+function yesNo(b as Boolean) as String
+    if b then return "yes"
+    return "no"
 end function

@@ -33,6 +33,7 @@ sub startBrowser(url as String)
     m.bGroup.visible = true
     m.bMenu.visible = false
     m.top.setFocus(true)
+    dbg("browser open (" + url + "), focus on browser: " + yesNo(m.top.hasFocus()))
     placeCursor()
     m.bInfo.text = "Opening the browser..."
     if url <> "" then
@@ -61,6 +62,7 @@ sub browserCmd(cmd as String, args as Object)
         return
     end if
     m.bBusy = true
+    dbg("browser command " + cmd + " " + FormatJson(args))
     m.bTask = newNode("HubHttpTask")
     m.bTask.method = "POST"
     m.bTask.url = m.top.server + "/api/browser/" + cmd
@@ -77,6 +79,7 @@ sub onBrowserCmd()
             applyBrowserState(r.data)
         else
             m.bInfo.text = "Browser: " + s(r.error) + "   ·   Back to leave"
+            dbg("browser error: " + s(r.error))
         end if
     end if
     if m.bQueue <> invalid and m.bQueue.Count() > 0 then
@@ -159,6 +162,7 @@ sub moveCursor()
 end sub
 
 function browserKey(key as String, press as Boolean) as Boolean
+    if press then dbg("browser key " + key + "  cursor " + Int(m.cx).ToStr() + "," + Int(m.cy).ToStr() + "  menu open: " + yesNo(m.bMenu.visible))
     if m.bMenu.visible then
         ' the LabelList handles up/down/OK itself; Back or * closes the menu
         if press and (key = "back" or key = "options") then closeBrowserMenu()

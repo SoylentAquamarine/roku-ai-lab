@@ -159,6 +159,69 @@ def write_screen(name, data):
     os.replace(tmp, os.path.join(WWW, f"{name}.json"))  # atomic: the TV never reads a half-written file
 
 
+def default_help_menu():
+    """The Help page (button id menu:help) unless config.json defines its own: everything about managing the hub
+    in one place, with buttons that open the management pages right on the TV, in the web browser."""
+    hub = CFG.get("hub_url", "").rstrip("/")
+    buttons = [{"id": "screen:help", "label": "Using the remote"}]
+    if hub:
+        buttons += [{"id": f"browser:{hub}/setup/", "label": "Setup page"},
+                    {"id": f"browser:{hub}/api/tvlog/view", "label": "TV debug log"}]
+    if os.path.exists(os.path.join(WWW, "ups.json")):
+        buttons.append({"id": "screen:ups", "label": "Battery backups"})
+    return {"title": "Help", "buttons": buttons,
+            "message": "Everything is set up on the hub's setup page: open it here, or on a phone or computer at "
+                       + (f"{hub}/setup/" if hub else "http://HUB:8090/setup/") + ". Changes reach the TV within a minute."}
+
+
+def help_page(now):
+    """The "Help" detail page (button id screen:help): how to use the TV app with the remote."""
+    hub = CFG.get("hub_url", "http://HUB:8090")
+    return {
+        "version": 1, "title": "Help", "updated": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "subtitle": "How to use the Roku AI Hub app with your remote",
+        "columns": [
+            {"heading": "Everywhere", "state": "ok", "lines": [
+                "Up / Down: pick a button",
+                "OK: press the button",
+                "Back: go back a page",
+                "Back on the home screen: close the app",
+                "* (star) on the home screen: the app's menu",
+                "   (reload the screens, change the hub address)",
+                "",
+                "Green, yellow and red bars on the cards",
+                "mean OK, needs a look, and problem.",
+            ]},
+            {"heading": "In the web browser", "state": "ok", "lines": [
+                "Arrows: move the pointer (hold to go faster)",
+                "Push past the top or bottom edge: scroll",
+                "OK: click where the pointer is",
+                "<<  >>: scroll up / down",
+                "Instant Replay: back a page",
+                "* (star): menu with bookmarks, typing,",
+                "   a web address, reload, leave",
+                "Back: leave the browser",
+                "",
+                "Typing is easier from your phone:",
+                "the setup page has a TV browser remote.",
+            ]},
+            {"heading": "Changing things", "state": "ok", "lines": [
+                "Everything is set on the hub's setup page.",
+                "Open it on a phone or computer:",
+                f"   {hub}/setup/",
+                "",
+                "There you change the buttons, menu pages,",
+                "bookmarks, weather, TVs and debug logging.",
+                "Changes reach the TV within a minute.",
+                "",
+                "The setup page is also a bookmark in the",
+                "web browser (if it's in your bookmarks).",
+            ]},
+        ],
+        "footer": "Roku AI Hub  ·  github.com/SoylentAquamarine/roku-ai-lab",
+    }
+
+
 def main():
     os.makedirs(WWW, exist_ok=True)
     os.makedirs(STATE, exist_ok=True)
@@ -178,6 +241,14 @@ def main():
     ups = ups_card()
     if ups:
         status.append(ups)
+    # Optional cards that just show a file's first line, e.g. {"label": "VM mode", "file": "/var/lib/x/mode"}
+    for card in CFG.get("file_cards", []):
+        try:
+            value = open(card["file"], encoding="utf-8").readline().strip() or "?"
+        except OSError:
+            value = "unknown"
+        status.append({"label": card.get("label", "Status"), "value": card.get("names", {}).get(value, value),
+                       "state": "ok"})
     disk = disk_free_gb()
     status.append({"label": "Disk free", "value": f"{disk:.0f} GB", "state": "ok" if disk > 5 else "warn"})
 
@@ -190,12 +261,16 @@ def main():
         "message": read_state("message", ""),
         "last_action": read_state("last_action", ""),
         "bookmarks": CFG.get("bookmarks", []),
+        "debug": bool(CFG.get("debug", False)),   # TVs send a log line per step to /api/tvlog
     }
     home_cards = [c for c in status if c["state"] != "ok"][:2] or status[:2]
     for screen, room in CFG.get("screens", {"default": "Home"}).items():
         write_screen(screen, dict(base, screen=screen, room=room, title=CFG.get("title", "Home"),
                                   cards=home_cards, buttons=CFG.get("buttons", [])))
-    for name, menu in CFG.get("menus", {}).items():
+    write_screen("help", help_page(now))
+    menus = dict(CFG.get("menus", {}))
+    menus.setdefault("help", default_help_menu())
+    for name, menu in menus.items():
         write_screen(f"menu-{name}", dict(base, screen=f"menu-{name}", room="", title=menu.get("title", name),
                                           cards=status[:6], buttons=menu.get("buttons", []),
                                           message=menu.get("message", "")))

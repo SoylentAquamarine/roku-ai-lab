@@ -72,3 +72,23 @@ for longer typing use the setup page on your phone: it shows the TV browser, you
 
 No login: run the hub only on your own home network and never forward its ports to the internet. The remote
 browser can open any web address, and its sign-ins stay in its own Chromium profile on the hub.
+
+## Troubleshooting
+
+- Turn on **Debug logging** on the setup page (or `"debug": true` in config.json). Every TV then reports each
+  button, key and browser step to the hub. Read it at `http://HUB:8090/api/tvlog/view` or with the **TV debug log**
+  button on the TV's Help page. The app always reports how its screens loaded.
+- The TV's own console (compile errors, crashes): `telnet ROKU_IP 8085`.
+- Hub logs: `journalctl -u roku-hub -u roku-browser -f` (Linux).
+
+## Help on the TV
+
+A **Help** button (`menu:help`) works even if config.json doesn't define that page: the hub makes one with
+"Using the remote" plus buttons that open the setup page and the TV debug log right on the TV, in the web browser.
+Define `menus.help` in config.json to replace it.
+
+## Lights
+
+`actions/lights-on`, `lights-off`, `lights-dim`, `lights-sunrise` and `go-to-bed` send Home Assistant
+webhooks named in config.json `ha_webhooks`. In Home Assistant, make an automation with a **Webhook** trigger
+for each, then paste its URL into `ha_webhooks`. Until then the buttons say "not connected yet".
