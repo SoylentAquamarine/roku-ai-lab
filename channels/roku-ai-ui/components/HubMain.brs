@@ -124,20 +124,38 @@ end sub
 
 sub setButtons(buttons as Dynamic)
     if buttons = invalid then return
-    labels = [] : ids = []
+    labels = [] : ids = [] : colors = []
     for each b in buttons
         labels.Push(s(b.label)) : ids.Push(s(b.id))
+        ' optional "color": ok / warn / bad (green, yellow, red) or a Roku color like 0xFF0000FF
+        c = s(b.color)
+        if m.stateColors[c] <> invalid then c = m.stateColors[c]
+        colors.Push(c)
     end for
-    joined = labels.Join("|")
+    joined = labels.Join("|") + "#" + colors.Join("|")
     if joined = m.buttonLabels then return
     m.buttonLabels = joined
     m.buttonIds = ids
+    m.btnColors = colors
     m.btns.buttons = labels
+    applyButtonColors()
     m.btns.setFocus(true)
     m.focusTimer.control = "start"   ' and again once the new buttons exist
 end sub
 
+sub applyButtonColors()
+    if m.btnColors = invalid then return
+    for i = 0 to m.btns.getChildCount() - 1
+        b = m.btns.getChild(i)
+        if i < m.btnColors.Count() and m.btnColors[i] <> "" and b <> invalid then
+            b.textColor = m.btnColors[i]
+            b.focusedTextColor = m.btnColors[i]
+        end if
+    end for
+end sub
+
 sub refocusButtons()
+    applyButtonColors()
     if m.mode = "dashboard" then m.btns.setFocus(true)
 end sub
 

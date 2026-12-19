@@ -156,8 +156,15 @@ sub moveCursor()
         m.cy = 1010
         if m.heldTicks mod 6 = 0 then browserCmd("scroll", { dy: 300, x: pageX(), y: pageY() })
     end if
-    if m.cx < 10 then m.cx = 10
-    if m.cx > 1910 then m.cx = 1910
+    ' At the left or right edge, keep going = scroll sideways (wide pages, diagrams)
+    if m.cx < 10 then
+        m.cx = 10
+        if m.heldTicks mod 6 = 0 then browserCmd("scroll", { dx: -300, x: pageX(), y: pageY() })
+    end if
+    if m.cx > 1910 then
+        m.cx = 1910
+        if m.heldTicks mod 6 = 0 then browserCmd("scroll", { dx: 300, x: pageX(), y: pageY() })
+    end if
     placeCursor()
 end sub
 

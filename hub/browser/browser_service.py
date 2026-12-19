@@ -94,7 +94,7 @@ class Browser:
             p.mouse.click(float(a["x"]), float(a["y"]))
         elif cmd == "scroll":
             p.mouse.move(float(a.get("x", W / 2)), float(a.get("y", H / 2)))
-            p.mouse.wheel(0, float(a.get("dy", 600)))
+            p.mouse.wheel(float(a.get("dx", 0)), float(a.get("dy", 0 if "dx" in a else 600)))
         elif cmd == "type":
             p.keyboard.type(str(a.get("text", "")), delay=10)
             if a.get("enter"):

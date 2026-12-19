@@ -161,7 +161,8 @@ def write_screen(name, data):
 
 def live_buttons(buttons):
     """Buttons can show a state: {"id": "vm-mode", "label": "VM mode", "state_file": "/var/lib/x/mode",
-    "labels": {"vm": "VM mode: ON", "ai": "VM mode: OFF"}} -> the label for the file's first line."""
+    "labels": {"vm": "VM mode: ON", "ai": "VM mode: OFF"}, "colors": {"vm": "ok", "ai": "bad"}}
+    -> the label and text color for the file's first line. Any button may also have a fixed "color"."""
     out = []
     for b in buttons:
         b = dict(b)
@@ -171,9 +172,14 @@ def live_buttons(buttons):
             except OSError:
                 value = ""
             b["label"] = b.get("labels", {}).get(value, b["label"])
+            b["color"] = b.get("colors", {}).get(value, b.get("color", ""))
             if os.path.exists(os.path.join(STATE, "busy-" + b["id"])):
                 b["label"] = b.get("busy_label", b["label"] + " (switching...)")
-        out.append({"id": b["id"], "label": b["label"]})
+                b["color"] = "warn"
+        btn = {"id": b["id"], "label": b["label"]}
+        if b.get("color"):
+            btn["color"] = b["color"]   # ok / warn / bad = green / yellow / red text on the TV
+        out.append(btn)
     return out
 
 

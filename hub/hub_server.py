@@ -148,7 +148,9 @@ class Handler(SimpleHTTPRequestHandler):
 </head><body><pre class="mermaid">{esc}</pre>
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-mermaid.initialize({{ startOnLoad: true, theme: "dark", flowchart: {{ useMaxWidth: true }} }});
+// Big text for TVs: full size, not shrunk to fit; scroll around it with the remote (push the pointer past an edge).
+mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontSize: "22px" }},
+                      flowchart: {{ useMaxWidth: false, nodeSpacing: 40, rankSpacing: 60 }} }});
 </script></body></html>"""
         body = page.encode()
         self.send_response(200)
