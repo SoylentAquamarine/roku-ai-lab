@@ -1,0 +1,8 @@
+[Unit]
+Description=roku-ai-hub: re-capture websites someone is viewing on a TV
+
+[Service]
+Type=oneshot
+User=@USER@
+Environment=HUB_BASE=@BASE@
+ExecStart=@PY@ @BASE@/bin/preview.py --active

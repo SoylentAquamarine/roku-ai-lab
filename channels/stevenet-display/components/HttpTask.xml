@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Does one HTTP request off the UI thread. Set url (and method="POST" for actions), then control="run". -->
+<!-- Does one HTTP request off the UI thread. Set url (and method="POST", optional JSON body), then control="run". -->
 <component name="HttpTask" extends="Task">
     <interface>
         <field id="url" type="string" />
         <field id="fallbackUrl" type="string" />
         <field id="method" type="string" value="GET" />
+        <field id="body" type="string" />
         <field id="result" type="assocarray" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/HttpTask.brs" />

@@ -1,0 +1,9 @@
+[Unit]
+Description=Morning routine on weekdays at 6:30 (edit to taste; not enabled by install.sh)
+
+[Timer]
+OnCalendar=Mon..Fri 06:30
+Persistent=false
+
+[Install]
+WantedBy=timers.target

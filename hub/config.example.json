@@ -1,0 +1,32 @@
+{
+  "title": "Home",
+  "server_name": "Home hub",
+  "refresh_seconds": 30,
+  "hub_url": "http://HUB_IP:8090",
+  "weather": { "name": "Your town", "latitude": 40.0, "longitude": -75.0 },
+  "screens": { "default": "Home", "living-room": "Living room" },
+  "rokus": { "living-room": "ROKU_IP" },
+  "buttons": [
+    { "id": "browser:", "label": "Web browser" },
+    { "id": "menu:status", "label": "Home network" },
+    { "id": "day-mode", "label": "Day mode" },
+    { "id": "night-mode", "label": "Night mode" }
+  ],
+  "menus": {
+    "status": {
+      "title": "Home network",
+      "buttons": [
+        { "id": "screen:ups", "label": "UPS" },
+        { "id": "refresh", "label": "Refresh" }
+      ]
+    }
+  },
+  "bookmarks": [
+    { "name": "Wikipedia", "url": "https://en.m.wikipedia.org/" }
+  ],
+  "browser": { "home": "https://lite.duckduckgo.com/lite/" },
+  "sites": [],
+  "ups_labels": { "hp-laptop": "UPS on the hub" },
+  "morning": { "room": "living-room", "sunrise_minutes": 10 },
+  "ha_webhooks": { "day-mode": "", "night-mode": "", "sunrise": "" }
+}

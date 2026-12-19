@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roku hub setup</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0e1621; --card:#1c2a3a; --text:#fff; --soft:#9ad0ff; --dim:#8899aa; --ok:#3fb950; --bad:#f85149; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 0 0 12px; color: var(--soft); }
+  p.sub { color: var(--dim); margin: 0 0 20px; }
+  section { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 18px; }
+  input { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid #33475c; background: #0b121b; color: var(--text); width: 100%; }
+  button { font: inherit; padding: 9px 14px; border-radius: 8px; border: 0; background: #2f81f7; color: #fff; cursor: pointer; }
+  button.alt { background: #33475c; } button.del { background: transparent; color: var(--bad); padding: 9px 6px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row input.name { flex: 0 0 34%; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #msg { min-height: 1.4em; color: var(--ok); margin-top: 8px; } #msg.err { color: var(--bad); }
+  #screen { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; display: block; cursor: crosshair; object-fit: contain; }
+  .hint { color: var(--dim); font-size: 14px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Roku hub setup</h1>
+  <p class="sub">Settings for the TV app. Changes show up on the TV within a minute.</p>
+
+  <section>
+    <h2>Web browser bookmarks</h2>
+    <div id="bookmarks"></div>
+    <div class="bar">
+      <button class="alt" onclick="addRow()">Add bookmark</button>
+      <button onclick="save()">Save</button>
+    </div>
+    <h2 style="margin-top:18px">Browser home page</h2>
+    <input id="home" placeholder="https://example.com (optional)">
+    <div id="msg"></div>
+  </section>
+
+  <section>
+    <h2>TV browser remote</h2>
+    <img id="screen" alt="What the TV browser shows (click to click there)">
+    <p class="hint">Tap the picture to click on the TV. Type below to fill in search boxes and forms.</p>
+    <div class="row"><input id="url" placeholder="Open a web address or search"><button onclick="openUrl()">Open</button></div>
+    <div class="row"><input id="text" placeholder="Type text into the page"><button onclick="typeText(false)">Type</button><button onclick="typeText(true)">Type + Enter</button></div>
+    <div class="bar">
+      <button class="alt" onclick="cmd('back')">Back</button>
+      <button class="alt" onclick="cmd('reload')">Reload</button>
+      <button class="alt" onclick="cmd('scroll',{dy:-600})">Scroll up</button>
+      <button class="alt" onclick="cmd('scroll',{dy:600})">Scroll down</button>
+      <button class="alt" onclick="cmd('key',{key:'Backspace'})">Backspace</button>
+      <button class="alt" onclick="cmd('close')">Close browser</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let version = -1, size = { width: 1280, height: 720 };
+
+function say(text, err) { const m = $("msg"); m.textContent = text; m.className = err ? "err" : ""; }
+
+function addRow(b = { name: "", url: "" }) {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = '<input class="name" placeholder="Name"><input class="link" placeholder="https://..."><button class="del" title="Remove">✕</button>';
+  row.querySelector(".name").value = b.name;
+  row.querySelector(".link").value = b.url;
+  row.querySelector(".del").onclick = () => row.remove();
+  $("bookmarks").appendChild(row);
+}
+
+async function load() {
+  const c = await (await fetch("/api/config")).json();
+  $("bookmarks").innerHTML = "";
+  (c.bookmarks || []).forEach(addRow);
+  if (!(c.bookmarks || []).length) addRow();
+  $("home").value = (c.browser || {}).home || "";
+}
+
+async function save() {
+  const bookmarks = [...document.querySelectorAll("#bookmarks .row")]
+    .map((r) => ({ name: r.querySelector(".name").value.trim(), url: r.querySelector(".link").value.trim() }))
+    .filter((b) => b.name || b.url);
+  const bad = bookmarks.filter((b) => !b.name || !/^https?:\/\/\S+$/.test(b.url));
+  if (bad.length) return say("Each bookmark needs a name and an address starting with http:// or https://", true);
+  const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bookmarks, browser: { home: $("home").value.trim() } }) });
+  const d = await r.json();
+  if (!d.ok) return say(d.error || "Couldn't save", true);
+  say(`Saved ${d.bookmarks.length} bookmark(s).`);
+  load();
+}
+
+async function cmd(name, args = {}) {
+  const r = await fetch("/api/browser/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  const d = await r.json().catch(() => ({}));
+  if (d.ok === false) say(d.error, true);
+  refresh(true);
+}
+function openUrl() { if ($("url").value.trim()) cmd("open", { url: $("url").value.trim() }); }
+function typeText(enter) { cmd("type", { text: $("text").value, enter }); $("text").value = ""; }
+
+$("screen").onclick = (e) => {
+  const r = e.target.getBoundingClientRect();
+  cmd("click", { x: (e.clientX - r.left) / r.width * size.width, y: (e.clientY - r.top) / r.height * size.height });
+};
+$("url").onkeydown = (e) => { if (e.key === "Enter") openUrl(); };
+$("text").onkeydown = (e) => { if (e.key === "Enter") typeText(true); };
+
+async function refresh(force) {
+  try {
+    const s = await (await fetch("/api/browser/state")).json();
+    if (s.width) size = s;
+    if (s.open && (force || s.version !== version)) { version = s.version; $("screen").src = "/browser/frame.jpg?v=" + s.version; }
+    if (!s.open) $("screen").removeAttribute("src");
+  } catch (e) { /* browser service not running yet */ }
+}
+load();
+refresh(true);
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+# roku-ai-hub
+
+The home server behind the Roku display app (`channels/stevenet-display`). The TV app is a thin shell: it draws
+whatever JSON the hub sends and sends button presses back. Everything else lives here, so most changes need no
+new sideload.
+
+| Feature | Files | Status |
+|---|---|---|
+| Home screen, menus, status cards, buttons | `hub_server.py`, `update_status.py`, `actions/` | Tested (Arch Linux, Roku OS 16) |
+| Setup page in any browser (bookmarks, browser home page, type into the TV browser) | `web/setup/` → `http://HUB:8090/setup/` | Written 2026-12-19, testing |
+| Remote web browser on the TV (cursor, click, scroll, type) | `browser/browser_service.py` | Written 2026-12-19, testing |
+| UPS (battery backup) page, no drivers | `ups/` ([README](ups/README.md)) | Tested, Linux only |
+| Website screenshot previews | `preview.py` (needs Firefox + ImageMagick) | Tested on Linux |
+| **Windows install** | `windows/install.ps1` | **Untested** |
+
+## Install on Linux (tested on Arch)
+
+```bash
+git clone https://github.com/SoylentAquamarine/roku-ai-lab
+cd roku-ai-lab
+sudo bash hub/linux/install.sh          # add NO_BROWSER=1 to skip the remote browser
+```
+
+Then open `http://HUB_IP:8090/setup/` from any computer or phone on your network, and edit
+`/srv/roku-ai-hub/config.json` for the rest (see `config.example.json`).
+
+## Install on Windows (untested)
+
+Install Python 3.9+ from python.org, then in PowerShell **as Administrator**:
+
+```powershell
+git clone https://github.com/SoylentAquamarine/roku-ai-lab
+cd roku-ai-lab
+powershell -ExecutionPolicy Bypass -File hub\windows\install.ps1
+```
+
+It installs to `C:\roku-ai-hub` and runs as Windows scheduled tasks. UPS monitoring isn't available on Windows yet.
+If you try it, please tell us what happened.
+
+## Point the TV at it
+
+Sideload the app (see [docs/developer-mode.md](../docs/developer-mode.md) and `tools/sideload.ps1`), then once:
+
+```
+POST http://ROKU_IP:8060/launch/dev?server=http://HUB_IP:8090&screen=default
+```
+
+The TV remembers the hub address.
+
+## Button ids (config.json `buttons` and `menus`)
+
+| id | What the TV does |
+|---|---|
+| `day-mode`, `night-mode`, any name | runs `actions/<name>.py` (or an executable `actions/<name>`) on the hub |
+| `menu:<name>` | opens the page `menus.<name>` (its own cards and buttons); Back returns |
+| `screen:<name>` | full-screen detail page from `www/roku/<name>.json` ([docs/detail-screens.md](../docs/detail-screens.md)) |
+| `preview:<site>` | screenshot viewer for a site listed in `sites` |
+| `browser:` or `browser:<url>` | the remote web browser |
+
+## Remote browser controls on the TV
+
+Arrows move the cursor (hold to speed up; push past the top or bottom edge to scroll). **OK** clicks.
+**<<** / **>>** scroll. **Instant Replay** goes back a page. **\*** opens the menu: type text, open an address or
+search, bookmarks, reload, leave. **Back** leaves the browser. Roku TVs can't use a USB or Bluetooth keyboard, so
+for longer typing use the setup page on your phone: it shows the TV browser, you can tap on it, and type.
+
+## Safety
+
+No login: run the hub only on your own home network and never forward its ports to the internet. The remote
+browser can open any web address, and its sign-ins stay in its own Chromium profile on the hub.

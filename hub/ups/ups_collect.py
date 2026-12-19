@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""SteveNet hub: collect UPS readings every minute (stevenet-ups.timer) and build the TV's UPS screen.
+"""roku-ai-hub: collect UPS readings every minute (a timer, as root) and build the TV's UPS screen.
 
 Sources: the UPS on this laptop (read directly with ups_read.py) and any machine that reports in
 with ups_push.py (state/ups/remote-<name>.json, e.g. a second PC).
 Writes:  state/ups/history.jsonl   one row per UPS per minute (kept 30 days)
          state/ups/events.jsonl    power out/back, UPS unplugged/back, battery warnings
          state/ups/latest.json     newest full reading of each UPS
-         www/roku/ups.json         the "UPS" screen in the SteveNet Display app
+         www/roku/ups.json         the "UPS" detail page in the TV app (button id screen:ups)
 Part of roku-ai-lab: hub/ups/ups_collect.py
 """
 import json, os, sys, time
 from datetime import datetime
 
-BASE = "/srv/stevenet-hub"
+BASE = os.environ.get("HUB_BASE", "/srv/roku-ai-hub")
 DIR = f"{BASE}/state/ups"
 CFG = json.load(open(f"{BASE}/config.json"))
 LABELS = dict({"hp-laptop": "UPS on the hub", "batocera": "UPS on second machine"}, **CFG.get("ups_labels", {}))

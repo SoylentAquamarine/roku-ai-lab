@@ -1,0 +1,8 @@
+[Unit]
+Description=roku-ai-hub: rebuild the TV screens
+
+[Service]
+Type=oneshot
+User=@USER@
+Environment=HUB_BASE=@BASE@
+ExecStart=@PY@ @BASE@/bin/update_status.py

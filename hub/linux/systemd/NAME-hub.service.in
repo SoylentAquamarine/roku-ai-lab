@@ -1,0 +1,14 @@
+[Unit]
+Description=roku-ai-hub web server (TV screens, buttons, setup page; port 8090)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+Environment=HUB_BASE=@BASE@
+ExecStart=@PY@ @BASE@/bin/hub_server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

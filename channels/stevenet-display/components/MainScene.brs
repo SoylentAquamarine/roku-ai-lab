@@ -24,6 +24,10 @@ sub init()
     m.detailGroup = m.top.findNode("detail")
     m.detailTimer = m.top.findNode("detailTimer")
     m.detailTimer.observeField("fire", "fetchDetail")
+    m.stack = []          ' menu history: Back returns to the previous screen
+    m.current = ""
+    m.bookmarks = []
+    initBrowser()
     applyTheme()
     updateClock()
     setText("title", "SteveNet Display")
@@ -35,6 +39,8 @@ sub onSettings()
         setText("status", "No home server set yet. From a computer: POST http://ROKU_IP:8060/launch/dev?server=http://SERVER:8090&screen=living-room")
         return
     end if
+    m.current = m.top.screenName
+    m.stack = []
     fetchScreen()
     m.refreshTimer.control = "start"
 end sub
@@ -42,7 +48,8 @@ end sub
 sub fetchScreen()
     if m.top.server = invalid or m.top.server = "" then return
     m.fetch = CreateObject("roSGNode", "HttpTask")
-    m.fetch.url = m.top.server + "/roku/" + m.top.screenName + ".json"
+    if m.current = "" then m.current = m.top.screenName
+    m.fetch.url = m.top.server + "/roku/" + m.current + ".json"
     m.fetch.fallbackUrl = m.top.server + "/roku/default.json"
     m.fetch.observeField("result", "onScreen")
     m.fetch.control = "run"
@@ -71,12 +78,13 @@ sub render(d as Object)
         setText("wxDetail", s(d.weather.detail))
         setText("wxPlace", s(d.weather.place))
     end if
+    if d.bookmarks <> invalid then m.bookmarks = d.bookmarks
     drawCards(d.cards)
     setText("message", s(d.message))
     setText("lastAction", s(d.last_action))
     setButtons(d.buttons)
     if d.refresh_seconds <> invalid and d.refresh_seconds >= 5 then m.refreshTimer.duration = d.refresh_seconds
-    setText("status", "Updated " + s(d.updated) + "  ·  " + m.top.server + "  ·  screen: " + m.top.screenName)
+    setText("status", "Updated " + s(d.updated) + "  ·  " + m.top.server + "  ·  screen: " + m.current)
 end sub
 
 sub drawCards(cards as Dynamic)
@@ -84,25 +92,25 @@ sub drawCards(cards as Dynamic)
     g.removeChildrenIndex(g.getChildCount(), 0)
     if cards = invalid then return
     t = m.themes[m.theme]
-    w = 410 : h = 220 : gap = 20
+    w = 610 : h = 150 : gap = 20     ' two columns, up to three rows
     for i = 0 to cards.Count() - 1
-        if i >= 4 then exit for
+        if i >= 6 then exit for
         c = cards[i]
         panel = g.createChild("Rectangle")
         panel.width = w : panel.height = h : panel.color = t.card
-        panel.translation = [i * (w + gap), 0]
+        panel.translation = [(i mod 2) * (w + gap), Int(i / 2) * (h + gap)]
         bar = panel.createChild("Rectangle")
         bar.width = 8 : bar.height = h
         accent = m.stateColors[s(c.state)]
         if accent = invalid then accent = t.dim
         bar.color = accent
         lbl = panel.createChild("Label")
-        lbl.translation = [32, 24] : lbl.width = w - 56
-        lbl.text = s(c.label) : lbl.color = t.soft : lbl.font = font("font:SystemFontFile", 28)
+        lbl.translation = [32, 16] : lbl.width = w - 56
+        lbl.text = s(c.label) : lbl.color = t.soft : lbl.font = font("font:SystemFontFile", 26)
         valueLabel = panel.createChild("Label")
-        valueLabel.translation = [32, 78] : valueLabel.width = w - 56 : valueLabel.height = h - 96
-        valueLabel.wrap = true : valueLabel.maxLines = 3
-        valueLabel.text = s(c.value) : valueLabel.color = t.text : valueLabel.font = font("font:BoldSystemFontFile", 38)
+        valueLabel.translation = [32, 56] : valueLabel.width = w - 56 : valueLabel.height = h - 66
+        valueLabel.wrap = true : valueLabel.maxLines = 2
+        valueLabel.text = s(c.value) : valueLabel.color = t.text : valueLabel.font = font("font:BoldSystemFontFile", 32)
     end for
 end sub
 
@@ -130,6 +138,14 @@ sub onButton()
     end if
     if Left(id, 7) = "screen:" then
         startDetail(Mid(id, 8))
+        return
+    end if
+    if Left(id, 5) = "menu:" then
+        openMenu("menu-" + Mid(id, 6))
+        return
+    end if
+    if Left(id, 8) = "browser:" then
+        startBrowser(Mid(id, 9))
         return
     end if
     setText("lastAction", "Sending " + m.btns.buttons[i] + "...")
@@ -345,7 +361,31 @@ sub stopDetail()
     m.btns.setFocus(true)
 end sub
 
+' ---------- menus: a button with id "menu:<name>" shows /roku/menu-<name>.json; Back returns ----------
+
+sub openMenu(name as String)
+    m.stack.Push(m.current)
+    m.current = name
+    m.buttonLabels = ""   ' force the new buttons to draw and take focus
+    setText("message", "") : setText("lastAction", "")
+    fetchScreen()
+end sub
+
+function closeMenu() as Boolean
+    if m.stack.Count() = 0 then return false
+    m.current = m.stack.Pop()
+    m.buttonLabels = ""
+    setText("message", "") : setText("lastAction", "")
+    fetchScreen()
+    return true
+end function
+
 function onKeyEvent(key as String, press as Boolean) as Boolean
+    if m.mode = "browser" then return browserKey(key, press)
+    if m.mode = "dashboard" then
+        if press and key = "back" then return closeMenu()
+        return false
+    end if
     if m.mode = "detail" and press then
         if key = "back" then stopDetail()
         return true

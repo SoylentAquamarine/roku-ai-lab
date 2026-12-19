@@ -1,0 +1,2 @@
+# Only the remote web browser needs a package. Everything else is plain Python 3.9+.
+playwright>=1.40

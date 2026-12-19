@@ -1,0 +1,9 @@
+[Unit]
+Description=roku-ai-hub morning routine (sunrise lights, then a TV)
+
+[Service]
+Type=oneshot
+User=@USER@
+Environment=HUB_BASE=@BASE@
+TimeoutStartSec=45min
+ExecStart=@PY@ @BASE@/actions/morning.py

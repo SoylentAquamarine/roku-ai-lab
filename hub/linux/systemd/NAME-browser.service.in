@@ -1,0 +1,14 @@
+[Unit]
+Description=roku-ai-hub remote web browser for the TV (headless Chromium, 127.0.0.1:8091)
+After=network-online.target
+
+[Service]
+User=@USER@
+Environment=HUB_BASE=@BASE@
+Environment=PLAYWRIGHT_BROWSERS_PATH=@BASE@/pw-browsers
+ExecStart=@BASE@/venv/bin/python @BASE@/bin/browser_service.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

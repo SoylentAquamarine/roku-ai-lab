@@ -29,7 +29,8 @@ function request(url as String) as Object
     ut.RetainBodyOnError(true)
     if m.top.method = "POST" then
         ut.SetRequest("POST")
-        started = ut.AsyncPostFromString("")
+        ut.AddHeader("Content-Type", "application/json")
+        started = ut.AsyncPostFromString(m.top.body)
     else
         started = ut.AsyncGetToString()
     end if

@@ -1,0 +1,9 @@
+[Unit]
+Description=roku-ai-hub: record UPS readings and rebuild the UPS page
+
+[Service]
+Type=oneshot
+# root so it can read the UPS (/dev/hidraw*) without extra udev rules
+User=root
+Environment=HUB_BASE=@BASE@
+ExecStart=@PY@ @BASE@/bin/ups_collect.py
