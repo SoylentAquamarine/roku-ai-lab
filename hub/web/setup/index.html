@@ -228,7 +228,7 @@ function collect() {
 function problems(c) {
   const all = [...c.buttons, ...Object.values(c.menus).flatMap((m) => m.buttons)];
   if (all.some((b) => !b.label)) return "Every button needs a label.";
-  if (all.some((b) => b.id.startsWith("menu:") && b.id !== "menu:help" && !c.menus[b.id.slice(5)])) return "A button opens a menu page that doesn't exist.";
+  if (all.some((b) => b.id.startsWith("menu:") && !["menu:help", "menu:ai"].includes(b.id) && !c.menus[b.id.slice(5)])) return "A button opens a menu page that doesn't exist.";
   if (c.bookmarks.some((b) => !b.name || !/^https?:\/\/\S+$/.test(b.url))) return "Each bookmark needs a name and an address starting with http:// or https://";
   if (!Object.keys(c.screens).length) return "Add at least one TV.";
   return "";

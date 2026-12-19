@@ -100,3 +100,6 @@ full-screen page at `/diagrams/<name>.html`. Show it on the TV with a button who
 `browser:http://HUB_IP:8090/diagrams/<name>.html`: the hub's browser draws it, so you can scroll and zoom around with
 the remote. It also works in any browser on your network. (The page loads Mermaid from the jsDelivr CDN, so the hub
 needs internet access.)
+## Local AI (Ollama)
+
+When the hub can reach Ollama, a **Local AI** page appears (button id `menu:ai`): models installed and loaded on each machine (`screen:ai`), **Unload all models** (frees memory), **Restart Ollama** (the hub's own, Linux), and **Load <model>** if `ai_default_model` is set. Several AI machines: `"ai_machines": [{"name": "GPU box", "url": "http://192.168.1.60:11434"}]` (Ollama must listen on the network there: `OLLAMA_HOST=0.0.0.0`). Code: `hub/ollama.py`, `actions/ai-*.py`.

@@ -294,6 +294,10 @@ def main():
     write_screen("help", help_page(now))
     menus = dict(CFG.get("menus", {}))
     menus.setdefault("help", default_help_menu())
+    if models is not None or CFG.get("ai_machines"):   # Local AI page (menu:ai, screen:ai) when Ollama is around
+        import ollama
+        menus.setdefault("ai", ollama.menu(CFG))
+        write_screen("ai", ollama.page(now.strftime("%Y-%m-%d %H:%M:%S"), CFG))
     for name, menu in menus.items():
         write_screen(f"menu-{name}", dict(base, screen=f"menu-{name}", room="", title=menu.get("title", name),
                                           cards=status[:6], buttons=live_buttons(menu.get("buttons", [])),
