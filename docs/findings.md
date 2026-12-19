@@ -65,3 +65,6 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - **Tested:** changing the screens on the hub and pressing "Restart the app on the TVs" (ECP Home + launch/dev) brought the new version to the TV with no sideload.
 - Bug found by Steve: in the web browser, OK pressed the home screen's button underneath. Cause: the screens are now a **Group** inside the app's Scene, and a Group doesn't take remote focus unless its `focusable` field is true. Fixed in the library (no sideload).
 - Added debug logging switched from the hub (config `debug`; setup page checkbox): the TV sends each step to `GET /api/tvlog?m=...`, readable at `/api/tvlog/view`.
+
+**2026-12-19 16:40 | hub | Mermaid diagrams on the TV**
+- `/diagrams/<name>.html` renders `diagrams/<name>.mmd` with Mermaid 11 (dark theme). In headless Chromium it takes a few seconds to draw; a screenshot right after load is blank. The TV browser refreshes its picture every few seconds, so the diagram appears on its own.

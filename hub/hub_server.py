@@ -133,6 +133,30 @@ class Handler(SimpleHTTPRequestHandler):
             raise ValueError("body too big")
         return json.loads(self.rfile.read(n)) if n else {}
 
+    def send_diagram(self, name):
+        """A Mermaid diagram from <HUB_BASE>/diagrams/<name>.mmd as a full-screen page. Open it on the TV with a
+        button id browser:http://HUB:8090/diagrams/<name>.html (the hub's browser draws it)."""
+        try:
+            src = open(os.path.join(BASE, "diagrams", f"{name}.mmd"), encoding="utf-8").read()
+        except OSError:
+            return self.send_json(404, {"ok": False, "error": f"no diagram named {name}"})
+        esc = src.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>{name}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{{margin:0;background:#0e1621;color:#fff;font-family:system-ui,sans-serif}}
+.mermaid{{text-align:center;padding:16px;margin:0}} .mermaid svg{{height:auto}}</style>
+</head><body><pre class="mermaid">{esc}</pre>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({{ startOnLoad: true, theme: "dark", flowchart: {{ useMaxWidth: true }} }});
+</script></body></html>"""
+        body = page.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def proxy_browser(self, method):
         """Pass a browser request to the browser service and copy its answer back."""
         data = self.rfile.read(int(self.headers.get("Content-Length") or 0)) if method == "POST" else None
@@ -188,6 +212,9 @@ class Handler(SimpleHTTPRequestHandler):
             acts = sorted({os.path.splitext(n)[0] for n in os.listdir(ACTIONS) if not n.startswith(".")}) \
                 if os.path.isdir(ACTIONS) else []
             return self.send_json(200, {"hub_url": f"http://{self.headers.get('Host', '')}", "lib": lib, "actions": acts})
+        d = re.match(r"^/diagrams/([a-z0-9-]+)\.html$", path)
+        if d:
+            return self.send_diagram(d.group(1))
         if path in ("/setup", "/"):
             self.send_response(302)
             self.send_header("Location", "/setup/")

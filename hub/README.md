@@ -92,3 +92,11 @@ Define `menus.help` in config.json to replace it.
 `actions/lights-on`, `lights-off`, `lights-dim`, `lights-sunrise` and `go-to-bed` send Home Assistant
 webhooks named in config.json `ha_webhooks`. In Home Assistant, make an automation with a **Webhook** trigger
 for each, then paste its URL into `ha_webhooks`. Until then the buttons say "not connected yet".
+
+## Diagrams
+
+Put a [Mermaid](https://mermaid.js.org/) diagram in `<HUB_BASE>/diagrams/<name>.mmd` and the hub serves it as a
+full-screen page at `/diagrams/<name>.html`. Show it on the TV with a button whose id is
+`browser:http://HUB_IP:8090/diagrams/<name>.html`: the hub's browser draws it, so you can scroll and zoom around with
+the remote. It also works in any browser on your network. (The page loads Mermaid from the jsDelivr CDN, so the hub
+needs internet access.)
