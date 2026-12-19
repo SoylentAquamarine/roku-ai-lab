@@ -159,6 +159,24 @@ def write_screen(name, data):
     os.replace(tmp, os.path.join(WWW, f"{name}.json"))  # atomic: the TV never reads a half-written file
 
 
+def live_buttons(buttons):
+    """Buttons can show a state: {"id": "vm-mode", "label": "VM mode", "state_file": "/var/lib/x/mode",
+    "labels": {"vm": "VM mode: ON", "ai": "VM mode: OFF"}} -> the label for the file's first line."""
+    out = []
+    for b in buttons:
+        b = dict(b)
+        if b.get("state_file"):
+            try:
+                value = open(b["state_file"], encoding="utf-8").readline().strip()
+            except OSError:
+                value = ""
+            b["label"] = b.get("labels", {}).get(value, b["label"])
+            if os.path.exists(os.path.join(STATE, "busy-" + b["id"])):
+                b["label"] = b.get("busy_label", b["label"] + " (switching...)")
+        out.append({"id": b["id"], "label": b["label"]})
+    return out
+
+
 def default_help_menu():
     """The Help page (button id menu:help) unless config.json defines its own: everything about managing the hub
     in one place, with buttons that open the management pages right on the TV, in the web browser."""
@@ -266,13 +284,13 @@ def main():
     home_cards = [c for c in status if c["state"] != "ok"][:2] or status[:2]
     for screen, room in CFG.get("screens", {"default": "Home"}).items():
         write_screen(screen, dict(base, screen=screen, room=room, title=CFG.get("title", "Home"),
-                                  cards=home_cards, buttons=CFG.get("buttons", [])))
+                                  cards=home_cards, buttons=live_buttons(CFG.get("buttons", []))))
     write_screen("help", help_page(now))
     menus = dict(CFG.get("menus", {}))
     menus.setdefault("help", default_help_menu())
     for name, menu in menus.items():
         write_screen(f"menu-{name}", dict(base, screen=f"menu-{name}", room="", title=menu.get("title", name),
-                                          cards=status[:6], buttons=menu.get("buttons", []),
+                                          cards=status[:6], buttons=live_buttons(menu.get("buttons", [])),
                                           message=menu.get("message", "")))
 
 

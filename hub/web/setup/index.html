@@ -136,6 +136,7 @@ function addButton(list, b = { label: "", id: "" }) {
   const row = el(`<div class="row"><input class="lbl" placeholder="Label on the TV" style="flex:1.2">
     <select class="typ" style="flex:1">${TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>
     <input class="val" style="flex:1.2" list="actlist">${TOOLS}</div>`);
+  row.dataset.extra = JSON.stringify(b);   // keeps settings with no form (state_file, labels...) when saving
   row.querySelector(".lbl").value = b.label || "";
   row.querySelector(".typ").value = TYPES.some(([v]) => v === type) ? type : "action";
   row.querySelector(".val").value = value;
@@ -152,7 +153,8 @@ function addButton(list, b = { label: "", id: "" }) {
 function readButtons(list) {
   return [...list.children].map((r) => {
     const t = r.querySelector(".typ").value, v = r.querySelector(".val").value.trim();
-    return { label: r.querySelector(".lbl").value.trim(), id: t === "action" ? v : `${t}:${t === "setup" ? "" : v}` };
+    return Object.assign(JSON.parse(r.dataset.extra || "{}"),
+      { label: r.querySelector(".lbl").value.trim(), id: t === "action" ? v : `${t}:${t === "setup" ? "" : v}` });
   }).filter((b) => b.label || (b.id && !b.id.endsWith(":")));
 }
 

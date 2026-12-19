@@ -32,8 +32,8 @@ sub startBrowser(url as String)
     m.mode = "browser"
     m.bGroup.visible = true
     m.bMenu.visible = false
-    m.top.setFocus(true)
-    dbg("browser open (" + url + "), focus on browser: " + yesNo(m.top.hasFocus()))
+    m.keys.setFocus(true)
+    dbg("browser open (" + url + "), focus on browser: " + yesNo(m.keys.hasFocus()))
     placeCursor()
     m.bInfo.text = "Opening the browser..."
     if url <> "" then
@@ -224,7 +224,7 @@ end sub
 
 sub closeBrowserMenu()
     m.bMenu.visible = false
-    m.top.setFocus(true)
+    m.keys.setFocus(true)
 end sub
 
 sub onBrowserMenu()
@@ -265,7 +265,7 @@ sub onKeyboard()
     i = m.kb.buttonSelected
     text = m.kb.text
     m.kb.close = true
-    m.top.setFocus(true)
+    m.keys.setFocus(true)
     if m.kbPurpose = "type" then
         if i = 0 then browserCmd("type", { text: text, enter: false })
         if i = 1 then browserCmd("type", { text: text, enter: true })

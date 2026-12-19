@@ -90,6 +90,8 @@
                 <LabelList id="bMenuList" translation="[590,250]" itemSize="[740,58]" numRows="10" vertFocusAnimationStyle="floatingFocus" />
             </Group>
         </Group>
+        <Rectangle id="keyCatcher" width="1" height="1" color="0x00000000" focusable="true" />
+        <Timer id="focusTimer" repeat="false" duration="0.2" />
         <Timer id="detailTimer" repeat="true" duration="30" />
         <Timer id="previewTimer" repeat="true" duration="10" />
         <Timer id="refreshTimer" repeat="true" duration="30" />

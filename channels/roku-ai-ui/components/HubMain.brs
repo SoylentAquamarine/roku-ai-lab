@@ -4,8 +4,11 @@ sub init()
         night: { bg: "0x000000FF", text: "0xB0453AFF", soft: "0x8A3A30FF", dim: "0x4A2420FF", card: "0x140808FF" }
     }
     m.stateColors = { ok: "0x3FB950FF", warn: "0xD29922FF", bad: "0xF85149FF" }
-    ' Inside the app this screen is a Group, and a Group only takes remote-control focus when focusable is on.
-    m.top.focusable = true
+    ' Inside the app this screen is a Group. Full-screen modes (browser, detail, preview) put focus on an invisible
+    ' focusable node, so remote keys bubble up to onKeyEvent here; the dashboard keeps focus on its buttons.
+    m.keys = m.top.findNode("keyCatcher")
+    m.focusTimer = m.top.findNode("focusTimer")
+    m.focusTimer.observeField("fire", "refocusButtons")
     m.debug = false       ' turned on from the hub's setup page (config "debug"); sends a log line per step
     m.dbgTasks = []
     m.buttonIds = []
@@ -131,6 +134,11 @@ sub setButtons(buttons as Dynamic)
     m.buttonIds = ids
     m.btns.buttons = labels
     m.btns.setFocus(true)
+    m.focusTimer.control = "start"   ' and again once the new buttons exist
+end sub
+
+sub refocusButtons()
+    if m.mode = "dashboard" then m.btns.setFocus(true)
 end sub
 
 sub onButton()
@@ -223,7 +231,7 @@ sub startPreview(site as String)
     m.version = ""
     m.pagePoster.uri = ""
     m.previewGroup.visible = true
-    m.top.setFocus(true)
+    m.keys.setFocus(true)
     m.previewInfo.text = "Loading " + site + "...  (taking a fresh screenshot)"
     m.capture = newNode("HubHttpTask")
     m.capture.method = "POST"
@@ -301,7 +309,7 @@ sub startDetail(name as String)
     g = m.top.findNode("detailCols")
     g.removeChildrenIndex(g.getChildCount(), 0)
     m.detailGroup.visible = true
-    m.top.setFocus(true)
+    m.keys.setFocus(true)
     fetchDetail()
     m.detailTimer.control = "start"
 end sub
