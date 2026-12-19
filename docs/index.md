@@ -13,6 +13,8 @@ Roku devices can be controlled over your home network, but there isn't much hand
 ## Start here
 - [Controlling a Roku with ECP](ecp.md): read device info and press remote buttons with simple web requests. Start here.
 - [Developer mode](developer-mode.md): turn it on so you can install your own channel.
+- [Battery backup (UPS) status on a Roku](ups-on-roku.md): read a USB UPS with no drivers and show it on the TV.
+- [Detail screens](detail-screens.md): give the TV a full-screen page by writing one JSON file.
 - [Findings log](findings.md): every experiment so far, with results.
 
 ## Status
