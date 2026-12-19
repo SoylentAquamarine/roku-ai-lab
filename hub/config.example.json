@@ -37,7 +37,7 @@
   "bookmarks": [
     { "name": "Wikipedia", "url": "https://en.m.wikipedia.org/" }
   ],
-  "browser": { "home": "https://lite.duckduckgo.com/lite/" },
+  "browser": { "home": "https://www.google.com/" },
   "sites": [],
   "ups_labels": { "hp-laptop": "UPS on the hub" },
   "morning": { "room": "living-room", "sunrise_minutes": 10 },
