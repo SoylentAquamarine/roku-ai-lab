@@ -21,6 +21,9 @@ sub init()
     m.previewInfo.color = "0xFFFFFFFF"
     m.previewTimer = m.top.findNode("previewTimer")
     m.previewTimer.observeField("fire", "pollPreview")
+    m.detailGroup = m.top.findNode("detail")
+    m.detailTimer = m.top.findNode("detailTimer")
+    m.detailTimer.observeField("fire", "fetchDetail")
     applyTheme()
     updateClock()
     setText("title", "SteveNet Display")
@@ -123,6 +126,10 @@ sub onButton()
     id = m.buttonIds[i]
     if Left(id, 8) = "preview:" then
         startPreview(Mid(id, 9))
+        return
+    end if
+    if Left(id, 7) = "screen:" then
+        startDetail(Mid(id, 8))
         return
     end if
     setText("lastAction", "Sending " + m.btns.buttons[i] + "...")
@@ -246,7 +253,103 @@ sub stopPreview()
     m.btns.setFocus(true)
 end sub
 
+' ---------- detail screens: a button with id "screen:<name>" opens /roku/<name>.json ----------
+' JSON: { title, subtitle, updated, columns: [ { heading, state: ok|warn|bad, lines: [..] } ], footer }
+
+sub startDetail(name as String)
+    m.mode = "detail"
+    m.detailName = name
+    t = m.themes[m.theme]
+    m.top.findNode("detailBg").color = t.bg
+    for each id in ["detailTitle"]
+        m.top.findNode(id).color = t.text
+    end for
+    for each id in ["detailSub", "detailFooter"]
+        m.top.findNode(id).color = t.soft
+    end for
+    for each id in ["detailUpdated", "detailHint"]
+        m.top.findNode(id).color = t.dim
+    end for
+    setText("detailTitle", "Loading...")
+    setText("detailSub", "") : setText("detailUpdated", "") : setText("detailFooter", "")
+    g = m.top.findNode("detailCols")
+    g.removeChildrenIndex(g.getChildCount(), 0)
+    m.detailGroup.visible = true
+    m.top.setFocus(true)
+    fetchDetail()
+    m.detailTimer.control = "start"
+end sub
+
+sub fetchDetail()
+    if m.mode <> "detail" then return
+    m.detailFetch = CreateObject("roSGNode", "HttpTask")
+    m.detailFetch.url = m.top.server + "/roku/" + m.detailName + ".json"
+    m.detailFetch.observeField("result", "onDetail")
+    m.detailFetch.control = "run"
+end sub
+
+sub onDetail()
+    r = m.detailFetch.result
+    if m.mode <> "detail" or r = invalid then return
+    if not r.ok then
+        setText("detailSub", "Can't load " + m.detailName + ": " + r.error + ". Retrying.")
+        return
+    end if
+    d = r.data
+    setText("detailTitle", s(d.title))
+    setText("detailSub", s(d.subtitle))
+    setText("detailUpdated", "Updated " + s(d.updated))
+    setText("detailFooter", s(d.footer))
+    drawColumns(d.columns)
+end sub
+
+sub drawColumns(cols as Dynamic)
+    g = m.top.findNode("detailCols")
+    g.removeChildrenIndex(g.getChildCount(), 0)
+    if cols = invalid or cols.Count() = 0 then return
+    t = m.themes[m.theme]
+    n = cols.Count()
+    if n > 3 then n = 3
+    gap = 30 : h = 770
+    w = Int((1760 - gap * (n - 1)) / n)
+    for i = 0 to n - 1
+        c = cols[i]
+        panel = g.createChild("Rectangle")
+        panel.width = w : panel.height = h : panel.color = t.card
+        panel.translation = [i * (w + gap), 0]
+        bar = panel.createChild("Rectangle")
+        bar.width = w : bar.height = 8
+        accent = m.stateColors[s(c.state)]
+        if accent = invalid then accent = t.dim
+        bar.color = accent
+        head = panel.createChild("Label")
+        head.translation = [30, 28] : head.width = w - 60
+        head.text = s(c.heading) : head.color = t.text : head.font = font("font:BoldSystemFontFile", 38)
+        body = panel.createChild("Label")
+        body.translation = [30, 92] : body.width = w - 60 : body.height = h - 110
+        body.wrap = true : body.maxLines = 21 : body.lineSpacing = 4
+        lines = []
+        if c.lines <> invalid then
+            for each ln in c.lines
+                lines.Push(s(ln))
+            end for
+        end if
+        body.text = lines.Join(Chr(10)) : body.color = t.soft : body.font = font("font:SystemFontFile", 26)
+    end for
+end sub
+
+sub stopDetail()
+    m.mode = "dashboard"
+    m.detailTimer.control = "stop"
+    m.detailGroup.visible = false
+    m.btns.setFocus(true)
+end sub
+
 function onKeyEvent(key as String, press as Boolean) as Boolean
+    if m.mode = "detail" and press then
+        if key = "back" then stopDetail()
+        return true
+    end if
     if m.mode <> "preview" or not press then return false
     if key = "back" then
         stopPreview()

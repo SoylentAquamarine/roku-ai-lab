@@ -36,3 +36,10 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - The home server screenshots the site with headless Firefox (`firefox --headless --screenshot --window-size=1920`, about 2 s for a full page), cuts it into 1920x1080 JPEG pages with ImageMagick, and the app shows them in a full-screen Poster. Up and Down change pages; Back returns to the dashboard.
 - While a site is on screen, the app polls its `index.json` every 10 s, and the server re-captures any site viewed in the last 30 min every minute. Changes deployed to the live site show up on the TV by themselves.
 - Adding `?v=<version>` to the image URL makes the Poster load the new screenshot instead of a cached one.
+
+**2026-12-19 | hub (Arch Linux) + Batocera box, two Vertiv Liebert PST5 | UPS status page (hub/ups, docs/ups-on-roku.md)**
+- Read both UPSes with no driver by parsing their HID report descriptors from `/dev/hidraw*` (pages 0x84/0x85) and HIDIOCGFEATURE. Tested.
+- Liebert values need vendor scaling (voltages in hundredths, transfer voltages in 10^-7). Tested.
+- The second machine pushes readings to the hub (`POST /api/ups/<name>`) every minute; the hub logs history for 30 days and writes `www/roku/ups.json`. Tested.
+- New app feature: buttons with id `screen:<name>` open `/roku/<name>.json` as a full-screen page (docs/detail-screens.md). **Untested on the TV** (not sideloaded yet).
+- Gotcha: PowerShell -> ssh dropped the backslash in `sed "s/\r$//"`, which then deleted every trailing `r` in our Python files.

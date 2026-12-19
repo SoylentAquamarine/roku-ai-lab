@@ -45,6 +45,26 @@
                 <Font role="font" uri="font:SystemFontFile" size="26" />
             </Label>
         </Group>
+        <Group id="detail" visible="false">
+            <Rectangle id="detailBg" width="1920" height="1080" />
+            <Label id="detailTitle" translation="[80,40]" width="1000">
+                <Font role="font" uri="font:BoldSystemFontFile" size="56" />
+            </Label>
+            <Label id="detailUpdated" translation="[1040,58]" width="800" horizAlign="right">
+                <Font role="font" uri="font:SystemFontFile" size="24" />
+            </Label>
+            <Label id="detailSub" translation="[82,118]" width="1760">
+                <Font role="font" uri="font:SystemFontFile" size="26" />
+            </Label>
+            <Group id="detailCols" translation="[80,170]" />
+            <Label id="detailFooter" translation="[80,960]" width="1760" height="70" wrap="true" maxLines="2">
+                <Font role="font" uri="font:SystemFontFile" size="24" />
+            </Label>
+            <Label id="detailHint" translation="[80,1036]" width="1760" text="Updates by itself  ·  Back to return">
+                <Font role="font" uri="font:SystemFontFile" size="22" />
+            </Label>
+        </Group>
+        <Timer id="detailTimer" repeat="true" duration="30" />
         <Timer id="previewTimer" repeat="true" duration="10" />
         <Timer id="refreshTimer" repeat="true" duration="30" />
         <Timer id="clockTimer" repeat="true" duration="1" />
