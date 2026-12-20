@@ -35,10 +35,17 @@ Two parts:
 
 ## Status
 
+Every outside tool and Roku feature this project uses, with links: [docs/building-blocks.md](docs/building-blocks.md).
+
 | Feature | Where | Status |
 |---|---|---|
-| Install-once TV app: hub-address setup, loads screens from the hub, error/retry page | `channels/roku-ai-shell`, `hub/build_lib.py` | Written, passes BrighterScript; **not yet tested on a TV** |
-| Home screen: clock, weather, status cards, buttons; menu pages; day/night themes | `channels/roku-ai-ui`, `hub/update_status.py` | Tested on a Philips Roku TV, Roku OS 16.0.4 (as a sideloaded app; library form untested) |
+| Install-once TV app: hub-address setup, loads screens from the hub, error/retry page | `channels/roku-ai-shell`, `hub/build_lib.py`, [docs/install-once-app.md](docs/install-once-app.md) | Tested on a Philips Roku TV, Roku OS 16.0.4 (app 1.0.1) |
+| Home screen: clock, weather, status cards, buttons; menu pages; day/night themes | `channels/roku-ai-ui`, `hub/update_status.py` | Tested on the TV |
+| Help page, Lights page (Home Assistant webhooks), on/off buttons with green/red state | `hub/update_status.py`, `hub/actions/` | Help and buttons tested on the TV; lights need your own Home Assistant |
+| Local AI page (Ollama): loaded models, load/unload | `hub/ollama.py` | Tested with one Ollama computer |
+| Network diagrams (Mermaid) on the TV | `/diagrams/<name>.html` | Tested on the TV |
+| Debug log from the TV, switched on from the hub | setup page, `/api/tvlog/view` | Tested |
+| Roku Smart Home bulbs and plugs | [docs/roku-smart-bulbs.md](docs/roku-smart-bulbs.md) | **Untested** (client installed, not signed in yet) |
 | Setup page: TVs, home buttons, menu pages, bookmarks, weather, websites, raw JSON, restart TVs | `hub/web/setup/` | Tested in Chromium |
 | Battery backup (UPS) page, no drivers | `hub/ups`, [docs/ups-on-roku.md](docs/ups-on-roku.md) | Tested (two Vertiv Liebert PST5, Linux only) |
 | Clickable web browser on the TV (hub runs Chromium, TV shows it) | `hub/browser`, [docs/remote-browser.md](docs/remote-browser.md) | Hub tested; TV side untested |

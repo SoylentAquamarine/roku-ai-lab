@@ -146,10 +146,12 @@ the setup page.
 
 ## More to read
 
+- [What this project is built on](building-blocks.md): every tool and Roku feature we use, with links.
 - [One app, installed once](install-once-app.md): how the TV app gets its screens from the hub.
 - [A clickable web browser on a Roku](remote-browser.md)
 - [Battery backup (UPS) status on a Roku](ups-on-roku.md)
 - [Detail screens](detail-screens.md): make your own full-screen page with one file.
+- [Roku Smart Home bulbs](roku-smart-bulbs.md): controlling Roku bulbs and plugs from the hub (not tested yet).
 - [Controlling a Roku with ECP](ecp.md): how computers talk to a Roku over the network.
 - [Developer mode](developer-mode.md)
 - [Findings log](findings.md): every experiment, including what didn't work.
