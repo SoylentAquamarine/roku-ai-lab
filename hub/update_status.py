@@ -3,7 +3,7 @@
 
 Runs every minute (timer) and right after a button press. Writes, under <HUB_BASE>/www/roku/:
   <screen>.json        home screen for each TV in config "screens" (clock, weather, a few cards, home buttons)
-  menu-<name>.json     one page per entry in config "menus" (e.g. a "SteveNet" page with status cards)
+  menu-<name>.json     one page per entry in config "menus" (e.g. a "Home network" page with status cards)
 Button ids the TV app understands:
   <action>             POST /api/action/<action>         (scripts in actions/)
   menu:<name>          open menu-<name>.json; Back returns

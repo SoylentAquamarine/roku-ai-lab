@@ -25,7 +25,7 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - The channel installed as `roku-ai-lab Hello` v0.1.1. `POST :8060/launch/dev` opened it, and `GET :8060/query/active-app` then reported it with app id `dev`. `GET :8060/query/apps` also lists it under id `dev`.
 - From the home screen to the app running: about 10 seconds.
 
-**2026-12-17 | Philips 60" Roku TV, Roku OS 16.0.4 | Display app that pulls JSON from a home server (channels/stevenet-display)**
+**2026-12-17 | Philips 60" Roku TV, Roku OS 16.0.4 | Display app that pulls JSON from a home server (channels/display-app)**
 - The app loads `<server>/roku/<screen>.json` in a Task node (roUrlTransfer), redraws every `refresh_seconds`, and shows a clock, weather, status cards, a message and buttons (ButtonGroup).
 - Settings passed as launch parameters (`POST :8060/launch/dev?server=...&screen=...`) are saved in the registry, so opening the app from the remote reuses them.
 - `POST :8060/input?cmd=refresh` reached the running app (roInputEvent) and made it reload right away.
@@ -63,7 +63,7 @@ Format: **date | device and Roku OS | what we tried | what happened**
 **2026-12-19 16:23-16:35 | Philips 60" Roku TV, Roku OS 16.0.4 | Install-once app works (1.0.1)**
 - **Tested:** the ComponentLibrary loaded from `http://HUB:8090/roku/lib-<version>.zip` (`ready` in about a second) and the home screen, menus and UPS page ran from it. The earlier URL `lib.zip?v=<version>` failed instantly without any download: **don't put a query string in a ComponentLibrary uri.**
 - **Tested:** changing the screens on the hub and pressing "Restart the app on the TVs" (ECP Home + launch/dev) brought the new version to the TV with no sideload.
-- Bug found by Steve: in the web browser, OK pressed the home screen's button underneath. Cause: the screens are now a **Group** inside the app's Scene, and a Group doesn't take remote focus unless its `focusable` field is true. Fixed in the library (no sideload).
+- Bug found in testing: in the web browser, OK pressed the home screen's button underneath. Cause: the screens are now a **Group** inside the app's Scene, and a Group doesn't take remote focus unless its `focusable` field is true. Fixed in the library (no sideload).
 - Added debug logging switched from the hub (config `debug`; setup page checkbox): the TV sends each step to `GET /api/tvlog?m=...`, readable at `/api/tvlog/view`.
 
 **2026-12-19 16:40 | hub | Mermaid diagrams on the TV**
