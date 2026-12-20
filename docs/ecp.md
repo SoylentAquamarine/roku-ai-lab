@@ -33,6 +33,14 @@ Roku's official reference: [External Control Protocol](https://developer.roku.co
 | `POST /launch/<app-id>` | Open a channel (ID from `/query/apps`) | Untested for store channels |
 | `POST /launch/dev` | Open the sideloaded channel | Tested |
 | `POST /keypress/Lit_<char>` | Type one character into a text box | Untested |
+| `GET /query/apps` | On a Roku TV, also lists the inputs (ids like `tvinput.hdmi1`, `tvinput.dtv`) | Tested |
+| `POST /launch/tvinput.hdmi1` | Switch the TV to an input (here HDMI 1) | Tested |
+| `POST /input?key=value` | Send values to the running app (it gets a roInputEvent) | Tested |
+
+**What ECP can't do:** it doesn't expose picture or sound settings (picture mode,
+game mode, motion smoothing and the like). `/query/device-info` only reports
+basics such as model, software version and power state. Those settings have to be
+read and changed on the TV itself.
 
 ## Finding your Rokus
 Each Roku answers on port 8060, so the simplest discovery is to check which addresses on your network answer `GET http://<address>:8060/query/device-info`. Roku also supports SSDP discovery (untested here).
