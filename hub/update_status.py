@@ -106,6 +106,185 @@ def disk_free_gb():
     return shutil.disk_usage(BASE).free / 1e9
 
 
+def port_open(port, host="127.0.0.1"):
+    import socket
+    try:
+        with socket.create_connection((host, port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def websites_menu(sites):
+    """The Websites page (button id menu:websites): one tile per site in config "sites", green when it answers,
+    red when it doesn't. OK opens the site in the TV's web browser."""
+    buttons = []
+    for host, ok in sites.items():
+        buttons.append({"id": f"browser:https://{host}/", "label": host,
+                        "detail": "Online  ·  open it" if ok else "NOT ANSWERING", "color": "ok" if ok else "bad"})
+    buttons.append({"id": "refresh", "label": "Check again", "detail": "Test every site right now"})
+    return {"title": "Websites", "buttons": buttons}
+
+
+def run(cmd, timeout=8):
+    import subprocess
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def os_name():
+    try:
+        for line in open("/etc/os-release"):
+            if line.startswith("PRETTY_NAME="):
+                return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    import platform
+    return f"{platform.system()} {platform.release()}"
+
+
+def cpu_name():
+    try:
+        for line in open("/proc/cpuinfo"):
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    import platform
+    return platform.processor() or "unknown"
+
+
+def vbox_status():
+    """None when VirtualBox isn't installed, else {"version", "driver_ok", "vms": [{name, state, memory, cpus, os}]}."""
+    if not shutil.which("VBoxManage"):
+        return None
+    vms = []
+    for line in run(["VBoxManage", "list", "vms"]).splitlines():
+        if not line.startswith('"'):
+            continue
+        name, uuid = line[1:].split('" ', 1)
+        info = {}
+        for kv in run(["VBoxManage", "showvminfo", uuid.strip("{} "), "--machinereadable"]).splitlines():
+            if "=" in kv:
+                k, v = kv.split("=", 1)
+                info[k.strip('"')] = v.strip('"')
+        vms.append({"name": name, "state": info.get("VMState", "unknown"), "memory": info.get("memory", "?"),
+                    "cpus": info.get("cpus", "?"), "os": info.get("ostype", "?")})
+    return {"version": run(["VBoxManage", "--version"]).strip(), "driver_ok": os.path.exists("/dev/vboxdrv"),
+            "vms": vms}
+
+
+VM_STATES = {"running": "Running", "saved": "Saved (asleep)", "poweroff": "Off", "paused": "Paused",
+             "aborted": "Stopped unexpectedly",
+             "aborted-saved": "Stopped, saved state kept"}
+
+
+def device_pages(now):
+    """The hub computer as a device: menu-server (button id menu:server) with tiles in this fixed order:
+    System, Services, Network, then one tile per app installed on it (VirtualBox when it's there).
+    Every managed device should follow the same order. Returns ({menu name: menu}, {screen name: page})."""
+    import platform, socket
+    stamp = now.strftime("%Y-%m-%d %H:%M:%S")
+    name = CFG.get("server_name", platform.node())
+    mem = mem_free_gb()
+    total = None
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemTotal:"):
+                total = int(line.split()[1]) / 1048576
+    except OSError:
+        pass
+    du = shutil.disk_usage(BASE)
+    health = [f"Uptime: {uptime_text()[3:]}",
+              f"Memory free: {mem:.1f} of {total:.1f} GB" if mem is not None and total else "Memory: unknown",
+              f"Disk free: {du.free / 1e9:.0f} of {du.total / 1e9:.0f} GB"]
+    try:
+        load = os.getloadavg()
+        health.append(f"Load: {load[0]:.2f}  {load[1]:.2f}  {load[2]:.2f}")
+    except OSError:
+        pass
+    try:
+        health.append(f"CPU temperature: {int(open('/sys/class/thermal/thermal_zone0/temp').read()) / 1000:.0f} °C")
+    except (OSError, ValueError):
+        pass
+    hardware = [f"Computer: {name}", f"Host name: {platform.node()}", f"System: {os_name()}",
+                f"Kernel: {platform.release()}", f"CPU: {cpu_name()}", f"Cores: {os.cpu_count()}"]
+    services = CFG.get("services", [{"name": "Roku AI hub", "port": 8090}, {"name": "TV web browser", "port": 8091},
+                                     {"name": "Home Assistant", "port": 8123}, {"name": "Ollama (local AI)", "port": 11434}])
+    up = {sv["name"]: port_open(sv["port"]) for sv in services}
+    n_up = sum(up.values())
+    svc_lines = [f"{n}: {'running' if ok else 'NOT RUNNING'}  (port {sv['port']})"
+                 for (n, ok), sv in zip(up.items(), services)]
+    ip = ""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+        s.close()
+    except OSError:
+        pass
+    gw = ""
+    for line in run(["ip", "route"]).splitlines():
+        if line.startswith("default via"):
+            gw = line.split()[2]
+            break
+    ifaces = [" ".join(l.split()[:3]) for l in run(["ip", "-br", "addr"]).splitlines() if not l.startswith("lo")]
+    net = [f"Address: {ip or 'unknown'}", f"Gateway: {gw or 'unknown'}", f"Host name: {platform.node()}",
+           f"Hub: http://{ip}:8090/setup/", "", "Interfaces:"] + [f"   {i}" for i in ifaces[:8]]
+    low_disk = du.free / 1e9 < 5
+    pages = {
+        "server-system": {"title": f"{name}  ·  System", "subtitle": "Health and hardware", "updated": stamp,
+                          "columns": [{"heading": "Health", "state": "warn" if low_disk else "ok", "lines": health},
+                                      {"heading": "Hardware", "state": "ok", "lines": hardware}]},
+        "server-services": {"title": f"{name}  ·  Services", "updated": stamp,
+                            "subtitle": "Each service is checked by trying its port on this computer",
+                            "columns": [{"heading": f"{n_up} of {len(up)} running",
+                                         "state": "ok" if n_up == len(up) else "warn", "lines": svc_lines}]},
+        "server-network": {"title": f"{name}  ·  Network", "subtitle": "How this computer is connected",
+                           "updated": stamp, "columns": [{"heading": "Network", "state": "ok", "lines": net}]},
+    }
+    buttons = [
+        {"id": "screen:server-system", "label": "System",
+         "detail": f"{uptime_text().capitalize()}, {mem:.1f} GB RAM free" if mem is not None else uptime_text(),
+         "color": "warn" if low_disk else "ok"},
+        {"id": "screen:server-services", "label": "Services", "detail": f"{n_up} of {len(up)} running",
+         "color": "ok" if n_up == len(up) else "warn"},
+        {"id": "screen:server-network", "label": "Network", "detail": ip or "unknown", "color": "ok"},
+    ]
+    menus = {}
+    vb = vbox_status()
+    if vb is not None:
+        vm_lines, vm_tiles = [], []
+        for v in vb["vms"]:
+            st = VM_STATES.get(v["state"], v["state"])
+            vm_tiles.append(f"{v['name']}: {st}")
+            vm_lines += [v["name"], f"   State: {st}", f"   Memory: {v['memory']} MB  ·  CPUs: {v['cpus']}",
+                         f"   Guest OS: {v['os']}", ""]
+        drv = ["Kernel driver: loaded" if vb["driver_ok"] else "Kernel driver: NOT LOADED",
+               "" if vb["driver_ok"] else "VMs can't start until it's rebuilt:",
+               "" if vb["driver_ok"] else "   sudo /sbin/vboxconfig"]
+        pages["virtualbox"] = {"title": f"{name}  ·  VirtualBox", "subtitle": f"VirtualBox {vb['version']}",
+                               "updated": stamp,
+                               "columns": [{"heading": "Virtual machines", "state": "ok" if vb["vms"] else "warn",
+                                            "lines": vm_lines or ["No VMs set up yet."]},
+                                           {"heading": "VirtualBox", "state": "ok" if vb["driver_ok"] else "bad",
+                                            "lines": [f"Version: {vb['version']}"] + [d for d in drv if d]}]}
+        vb_buttons = [{"id": "screen:virtualbox", "label": "Virtual machines",
+                       "detail": "  ·  ".join(vm_tiles) or "None set up",
+                       "color": "ok" if vb["driver_ok"] else "bad"}]
+        for b in CFG.get("controls", []):
+            if b.get("id") == "vm-mode":
+                vb_buttons.append(b)
+        buttons.append({"id": "menu:virtualbox", "label": "VirtualBox",
+                        "detail": ("  ·  ".join(vm_tiles) or "No VMs") if vb["driver_ok"] else "Driver not loaded",
+                        "color": "ok" if vb["driver_ok"] else "bad"})
+        menus["virtualbox"] = {"title": "VirtualBox", "buttons": vb_buttons}
+    menus["server"] = {"title": name, "buttons": buttons}
+    return menus, pages
+
+
 def checks():
     """Website and Ollama checks, run in parallel. With HUB_QUICK=1 (after a button press),
     reuse the last results so the TV updates right away."""
@@ -138,11 +317,11 @@ def ups_card():
     on_batt = [s for s in live if not s.get("on_mains")]
     missing = len(latest) - len(live)
     if on_batt:
-        return {"label": "Battery backups", "value": f"{len(on_batt)} ON BATTERY", "state": "bad"}
+        return {"label": "Battery backups", "value": f"{len(on_batt)} ON BATTERY", "state": "bad", "id": "screen:ups"}
     text = f"{len(live)} of {len(latest)} on mains"
     if live:
         text += f"\nLowest charge {min(s.get('charge') or 0 for s in live)}%"
-    return {"label": "Battery backups", "value": text, "state": "warn" if missing else "ok"}
+    return {"label": "Battery backups", "value": text, "state": "warn" if missing else "ok", "id": "screen:ups"}
 
 
 def read_state(name, default):
@@ -157,6 +336,32 @@ def write_screen(name, data):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     os.replace(tmp, os.path.join(WWW, f"{name}.json"))  # atomic: the TV never reads a half-written file
+
+
+def menu_cards(menu, status):
+    """Status cards for a menu page: none unless the menu asks. "cards": "all" shows every card (up to six);
+    a list of labels or ids shows just those, e.g. "cards": ["Local AI (Ollama)"]."""
+    want = menu.get("cards") or []
+    if want == "all":
+        return status[:6]
+    return [c for c in status if c["label"] in want or c.get("id") in want][:6]
+
+
+def controls(theme):
+    """The controls bar on the right of every TV screen: commands rather than places to go.
+    Config "controls" lists them like buttons; by default one Day / Night toggle (actions/theme-toggle.py)
+    that shows which mode is on. Separate day-mode / night-mode controls still work: the current one is "active"."""
+    items = CFG.get("controls") or [{"id": "theme-toggle", "label": "Day / Night"}]
+    out = live_buttons(items)
+    for o in out:
+        if o["id"] == "theme-toggle":
+            o["label"] = "DAY  /  night" if theme == "day" else "day  /  NIGHT"
+            o["detail"] = "Day mode on" if theme == "day" else "Night mode on"
+            o["color"] = "0xF2C94CFF" if theme == "day" else "0x8C9EFFFF"   # sun yellow / moon blue
+            o["active"] = True
+        elif o["id"] == f"{theme}-mode":
+            o["active"] = True
+    return out
 
 
 def live_buttons(buttons):
@@ -177,6 +382,8 @@ def live_buttons(buttons):
                 b["label"] = b.get("busy_label", b["label"] + " (switching...)")
                 b["color"] = "warn"
         btn = {"id": b["id"], "label": b["label"]}
+        if b.get("detail"):
+            btn["detail"] = b["detail"]   # a short line under the tile's name on the TV
         if b.get("color"):
             btn["color"] = b["color"]   # ok / warn / bad = green / yellow / red text on the TV
         out.append(btn)
@@ -256,12 +463,14 @@ def main():
     status = []
     if sites:
         status.append({"label": "Websites", "value": f"{len(sites) - len(down)} of {len(sites)} up"
-                       + (f"\nDown: {', '.join(down)}" if down else ""), "state": "bad" if down else "ok"})
+                       + (f"\nDown: {', '.join(down)}" if down else ""), "state": "bad" if down else "ok",
+                       "id": "menu:websites"})
     status.append({"label": "Home server", "value": f"{CFG.get('server_name', 'Hub')}\n{uptime_text()}"
-                   + (f", {mem:.1f} GB free RAM" if mem is not None else ""), "state": "ok"})
+                   + (f", {mem:.1f} GB free RAM" if mem is not None else ""), "state": "ok",
+                   "id": "menu:server"})
     if models is not None or CFG.get("show_ollama"):
         status.append({"label": "Local AI (Ollama)", "value": f"{models} models ready" if models else "Offline",
-                       "state": "ok" if models else "warn"})
+                       "state": "ok" if models else "warn", "id": "menu:ai"})
     ups = ups_card()
     if ups:
         status.append(ups)
@@ -271,10 +480,13 @@ def main():
             value = open(card["file"], encoding="utf-8").readline().strip() or "?"
         except OSError:
             value = "unknown"
-        status.append({"label": card.get("label", "Status"), "value": card.get("names", {}).get(value, value),
-                       "state": "ok"})
+        fc = {"label": card.get("label", "Status"), "value": card.get("names", {}).get(value, value), "state": "ok"}
+        if card.get("id"):
+            fc["id"] = card["id"]   # the tile for the button with this id shows this card
+        status.append(fc)
     disk = disk_free_gb()
-    status.append({"label": "Disk free", "value": f"{disk:.0f} GB", "state": "ok" if disk > 5 else "warn"})
+    status.append({"label": "Disk free", "value": f"{disk:.0f} GB", "state": "ok" if disk > 5 else "warn",
+                   "id": "screen:server-system"})
 
     base = {
         "version": 2,
@@ -287,20 +499,33 @@ def main():
         "bookmarks": CFG.get("bookmarks", []),
         "debug": bool(CFG.get("debug", False)),   # TVs send a log line per step to /api/tvlog
     }
+    base["controls"] = controls(base["theme"])
     home_cards = [c for c in status if c["state"] != "ok"][:2] or status[:2]
     for screen, room in CFG.get("screens", {"default": "Home"}).items():
         write_screen(screen, dict(base, screen=screen, room=room, title=CFG.get("title", "Home"),
                                   cards=home_cards, buttons=live_buttons(CFG.get("buttons", []))))
     write_screen("help", help_page(now))
+    dev_menus, dev_pages = device_pages(now)
+    for name, page in dev_pages.items():
+        write_screen(name, page)
     menus = dict(CFG.get("menus", {}))
     menus.setdefault("help", default_help_menu())
+    for name, menu in dev_menus.items():
+        menus.setdefault(name, menu)
+    import ai_services   # paid AI subscriptions (menu:ai-services), one JSON file per service
+    subs = ai_services.load(BASE)
+    for sub in subs:
+        write_screen(f"ai-sub-{sub['_slug']}", ai_services.page(sub, now.strftime("%Y-%m-%d %H:%M:%S")))
+    menus.setdefault("ai-services", ai_services.menu(subs, f"{models} models ready" if models else "Ollama offline"))
+    if sites:
+        menus.setdefault("websites", websites_menu(sites))
     if models is not None or CFG.get("ai_machines"):   # Local AI page (menu:ai, screen:ai) when Ollama is around
         import ollama
         menus.setdefault("ai", ollama.menu(CFG))
         write_screen("ai", ollama.page(now.strftime("%Y-%m-%d %H:%M:%S"), CFG))
     for name, menu in menus.items():
         write_screen(f"menu-{name}", dict(base, screen=f"menu-{name}", room="", title=menu.get("title", name),
-                                          cards=status[:6], buttons=live_buttons(menu.get("buttons", [])),
+                                          cards=menu_cards(menu, status), buttons=live_buttons(menu.get("buttons", [])),
                                           message=menu.get("message", "")))
 
 

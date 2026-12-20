@@ -51,7 +51,7 @@ sub stopBrowser()
     m.held = ""
     m.bGroup.visible = false
     m.bMenu.visible = false
-    m.btns.setFocus(true)
+    m.keys.setFocus(true)
 end sub
 
 ' Send one command to the hub's browser. Commands queue up behind each other so clicks stay in order.

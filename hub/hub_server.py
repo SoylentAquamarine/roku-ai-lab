@@ -15,6 +15,7 @@ POST /api/tvs/restart          restart the app on every Roku in config "rokus" (
 POST /api/action/<name>        runs actions/<name> (or actions/<name>.py), then rebuilds the screens
 POST /api/preview/<site>       screenshots a configured site for the TV (preview.py)
 POST /api/ups/<name>           another machine's UPS readings (ups/ups_push.py)
+POST /api/ai-services/<name>   an AI service's plan / usage, merged into ai-services/<name>.json (usage/claude_usage.py)
 *    /api/browser/*, /browser/frame.jpg   passed through to the browser service (browser/browser_service.py)
 
 Env: HUB_BASE (default /srv/roku-ai-hub), HUB_PORT (8090), BROWSER_PORT (8091).
@@ -149,8 +150,8 @@ class Handler(SimpleHTTPRequestHandler):
 <script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 // Big text for TVs: full size, not shrunk to fit; scroll around it with the remote (push the pointer past an edge).
-mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontSize: "22px" }},
-                      flowchart: {{ useMaxWidth: false, nodeSpacing: 40, rankSpacing: 60 }} }});
+mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontSize: "20px" }},
+                      flowchart: {{ useMaxWidth: false, padding: 4, nodeSpacing: 40, rankSpacing: 60 }} }});
 </script></body></html>"""
         body = page.encode()
         self.send_response(200)
@@ -258,6 +259,25 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
             save_cfg(c)
             rebuild_screens()
             return self.send_json(200, {"ok": True, "bookmarks": c.get("bookmarks", []), "browser": c.get("browser", {})})
+        a = re.match(r"^/api/ai-services/([a-z0-9][a-z0-9-]{0,40})$", path)
+        if a:  # an AI service's status (e.g. usage/claude_usage.py): merged into ai-services/<name>.json
+            try:
+                data = self.body_json()
+            except ValueError as e:
+                return self.send_json(400, {"ok": False, "error": str(e)})
+            d = os.path.join(BASE, "ai-services")
+            os.makedirs(d, exist_ok=True)
+            p = os.path.join(d, f"{a.group(1)}.json")
+            try:
+                cur = json.load(open(p, encoding="utf-8"))
+            except (OSError, ValueError):
+                cur = {}
+            cur.update(data)   # keys the sender leaves out (price, renewal date...) stay as they were
+            with open(p + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(cur, f, indent=2, ensure_ascii=False)
+            os.replace(p + ".tmp", p)
+            rebuild_screens()
+            return self.send_json(200, {"ok": True})
         u = re.match(r"^/api/ups/([a-z0-9][a-z0-9-]{0,40})$", path)
         if u:  # another machine reporting its UPS (ups_push.py); ups_collect.py picks it up
             try:
