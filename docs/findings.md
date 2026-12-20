@@ -68,3 +68,6 @@ Format: **date | device and Roku OS | what we tried | what happened**
 
 **2026-12-19 16:40 | hub | Mermaid diagrams on the TV**
 - `/diagrams/<name>.html` renders `diagrams/<name>.mmd` with Mermaid 11 (dark theme). In headless Chromium it takes a few seconds to draw; a screenshot right after load is blank. The TV browser refreshes its picture every few seconds, so the diagram appears on its own.
+
+**2026-12-19 22:30 | hub on Arch Linux | Roku Smart Home bulbs (docs/roku-smart-bulbs.md)**
+- No official API; Home Assistant's Roku integration covers TVs only. The unofficial `roku-smarthome` client (pip, MIT) uses the my.roku.com website's cookie: sign in in a browser, copy the Cookie header from DevTools, paste into `roku-smarthome login`. Installed in the hub venv. **Sign-in and bulb control not tested yet.** Cameras: listed only, no video.
