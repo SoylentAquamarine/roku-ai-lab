@@ -71,3 +71,8 @@ Format: **date | device and Roku OS | what we tried | what happened**
 
 **2026-12-19 22:30 | hub on Arch Linux | Roku Smart Home bulbs (docs/roku-smart-bulbs.md)**
 - No official API; Home Assistant's Roku integration covers TVs only. The unofficial `roku-smarthome` client (pip, MIT) uses the my.roku.com website's cookie: sign in in a browser, copy the Cookie header from DevTools, paste into `roku-smarthome login`. Installed in the hub venv. **Sign-in and bulb control not tested yet.** Cameras: listed only, no video.
+
+
+**2026-12-20 21:30 | Batocera 43 (PCSX2) and hub on Arch Linux | Swap controllers button (docs/batocera-controllers.md)**
+- With a USB pad and a Bluetooth pad, Batocera gave player 1 to the pad found first (the USB one); PCSX2 binds Pad1 to `SDL-0`, so the PS2 game ignored the Bluetooth pad while menus worked. Fixed by setting `INPUT P1`/`P2` NAME and GUID in es_settings.cfg with the menu stopped; the next launch passed the Bluetooth pad as `-p1guid` and the game took it. Tested.
+- `hub/batocera/swap-controllers` swaps P1/P2 and restarts the menu; the hub action runs it over SSH. Tested: refusing while a game runs (TV message). A full swap pressed from the TV is untested.
