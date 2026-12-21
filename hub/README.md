@@ -9,7 +9,7 @@ sideload. See [docs/install-once-app.md](../docs/install-once-app.md).
 | Install-once TV app that loads its screens from the hub | `channels/roku-ai-shell`, `build_lib.py` | Written 2026-12-19, not yet tested on a TV |
 | Setup page: TVs, buttons, menu pages, bookmarks, weather, websites, raw JSON | `web/setup/` | Tested in a browser |
 | Home screen, menus, status cards, buttons | `hub_server.py`, `update_status.py`, `actions/` | Tested (Arch Linux, Roku OS 16) |
-| Setup page in any browser (bookmarks, browser home page, type into the TV browser) | `web/setup/` → `http://HUB:8090/setup/` | Written 2026-12-19, testing |
+| Setup page in any browser (bookmarks, browser home page, type into the TV browser) | `web/setup/` â†’ `http://HUB:8090/setup/` | Written 2026-12-19, testing |
 | Remote web browser on the TV (cursor, click, scroll, type) | `browser/browser_service.py` | Written 2026-12-19, testing |
 | UPS (battery backup) page, no drivers | `ups/` ([README](ups/README.md)) | Tested, Linux only |
 | Website screenshot previews | `preview.py` (needs Firefox + ImageMagick) | Tested on Linux |
@@ -100,6 +100,11 @@ full-screen page at `/diagrams/<name>.html`. Show it on the TV with a button who
 `browser:http://HUB_IP:8090/diagrams/<name>.html`: the hub's browser draws it, so you can scroll and zoom around with
 the remote. It also works in any browser on your network. (The page loads Mermaid from the jsDelivr CDN, so the hub
 needs internet access.)
+## Swap game controllers (Batocera)
+
+Button id `swap-controllers` swaps player 1 and player 2 on a Batocera game box over SSH and restarts its menu; it
+refuses while a game is running. Needs `"batocera": {"host": "root@BATOCERA_IP"}`, an SSH key, and
+`batocera/swap-controllers` copied to the box. Full steps: [docs/batocera-controllers.md](../docs/batocera-controllers.md).
 ## Local AI (Ollama)
 
 When the hub can reach Ollama, a **Local AI** page appears (button id `menu:ai`): models installed and loaded on each machine (`screen:ai`), **Unload all models** (frees memory), **Restart Ollama** (the hub's own, Linux), and **Load <model>** if `ai_default_model` is set. Several AI machines: `"ai_machines": [{"name": "GPU box", "url": "http://192.168.1.60:11434"}]` (Ollama must listen on the network there: `OLLAMA_HOST=0.0.0.0`). Code: `hub/ollama.py`, `actions/ai-*.py`.

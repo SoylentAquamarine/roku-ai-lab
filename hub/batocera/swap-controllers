@@ -1,0 +1,20 @@
+#!/bin/bash
+# Swap player 1 and player 2 controllers in Batocera, then restart the Batocera menu so it takes.
+# Install on the Batocera box as /userdata/system/bin/swap-controllers (chmod +x). The hub's
+# "Swap controllers" button (actions/swap-controllers.py) runs it over SSH.
+# Refuses while a game is running, so it never closes a game. "status" prints the player 1 pad name.
+# Needs both players set once (Batocera menu: Controller settings, Player 1 and Player 2).
+F=/userdata/system/configs/emulationstation/es_settings.cfg
+p1name() { sed -n 's/.*name="INPUT P1NAME" value="\([^"]*\)".*/\1/p' "$F"; }
+[ "$1" = status ] && { p1name; exit 0; }
+grep -q 'name="INPUT P2NAME"' "$F" || { echo "no-player-2"; exit 3; }
+if pgrep -f emulatorlauncher >/dev/null || pgrep -x retroarch >/dev/null || pgrep -f pcsx2-qt >/dev/null; then
+  echo "game-running"; exit 2
+fi
+cp "$F" "$F.bak-swap"
+# Stop the menu first: it keeps its settings in memory and could write the old order back.
+/etc/init.d/S31emulationstation stop >/dev/null 2>&1; sleep 3
+sed -i -e 's/name="INPUT P1/name="INPUT PX/' -e 's/name="INPUT P2/name="INPUT P1/' -e 's/name="INPUT PX/name="INPUT P2/' "$F"
+/etc/init.d/S31emulationstation start >/dev/null 2>&1 &
+sleep 2
+p1name

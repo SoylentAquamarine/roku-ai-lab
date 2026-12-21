@@ -23,14 +23,14 @@ Two parts:
 
 ```
  Roku TV                                   Hub computer (port 8090)
- ┌───────────────────────┐  lib.zip        ┌────────────────────────────────────────┐
- │ Roku AI Hub app       │ <────────────── │ build_lib.py  (TV screens package)     │
- │  └ screens from hub   │  screen JSON    │ update_status.py (every minute)        │
- │     home, menus,      │ <────────────── │ hub_server.py  (web server, buttons)   │
- │     UPS, browser...   │  button presses │ browser_service.py (headless Chromium) │
- │                       │ ──────────────> │ ups_collect.py (battery backups)       │
- └───────────────────────┘                 │ web/setup/     (setup page)            │
-                                            └────────────────────────────────────────┘
+ â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”  lib.zip        â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+ â”‚ Roku AI Hub app       â”‚ <â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ â”‚ build_lib.py  (TV screens package)     â”‚
+ â”‚  â”” screens from hub   â”‚  screen JSON    â”‚ update_status.py (every minute)        â”‚
+ â”‚     home, menus,      â”‚ <â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ â”‚ hub_server.py  (web server, buttons)   â”‚
+ â”‚     UPS, browser...   â”‚  button presses â”‚ browser_service.py (headless Chromium) â”‚
+ â”‚                       â”‚ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€> â”‚ ups_collect.py (battery backups)       â”‚
+ â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                 â”‚ web/setup/     (setup page)            â”‚
+                                            â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 ## Status
@@ -43,6 +43,7 @@ Every outside tool and Roku feature this project uses, with links: [docs/buildin
 | Home screen: clock, weather, status cards, buttons; menu pages; day/night themes | `channels/roku-ai-ui`, `hub/update_status.py` | Tested on the TV |
 | Help page, Lights page (Home Assistant webhooks), on/off buttons with green/red state | `hub/update_status.py`, `hub/actions/` | Help and buttons tested on the TV; lights need your own Home Assistant |
 | Local AI page (Ollama): loaded models, load/unload | `hub/ollama.py` | Tested with one Ollama computer |
+| Swap controllers button for a Batocera game box (player 1 / player 2) | `hub/actions/swap-controllers.py`, `hub/batocera/`, [docs/batocera-controllers.md](docs/batocera-controllers.md) | Setting the order tested (Batocera 43); button tested refusing while a game runs; a full swap from the TV not yet tested |
 | Network diagrams (Mermaid) on the TV | `/diagrams/<name>.html` | Tested on the TV |
 | Debug log from the TV, switched on from the hub | setup page, `/api/tvlog/view` | Tested |
 | Roku Smart Home bulbs and plugs | [docs/roku-smart-bulbs.md](docs/roku-smart-bulbs.md) | **Untested** (client installed, not signed in yet) |
@@ -104,7 +105,7 @@ what happens in an issue.
 
 ## Install the TV app (once per TV)
 
-1. **Developer mode:** on the physical remote press Home ×3, Up ×2, Right, Left, Right, Left, Right. Accept and set a
+1. **Developer mode:** on the physical remote press Home Ã—3, Up Ã—2, Right, Left, Right, Left, Right. Accept and set a
    developer password. ([details](docs/developer-mode.md))
 2. **Sideload** from Windows:
    ```powershell

@@ -35,6 +35,7 @@ TV app.
 | Battery backup (UPS) page | How full each backup battery is, how long it would last, and power outages |
 | Web browser | A real web page on the TV. Move a pointer with the arrows and press OK to click |
 | Day and night mode | Bright colors by day, dim red at night |
+| Swap controllers | If you have a Batocera game box, one button picks which controller is player 1, so you don't have to get up and unplug one |
 | Setup page | A web page on your phone or computer where you change all of the above |
 
 Some parts are brand new and still being tested. The [README](https://github.com/SoylentAquamarine/roku-ai-lab#readme)
