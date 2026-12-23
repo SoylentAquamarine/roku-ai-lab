@@ -80,3 +80,14 @@ Format: **date | device and Roku OS | what we tried | what happened**
 **2026-12-23 | hub code, no device | Light buttons control Roku Smart Home bulbs (hub/roku_lights.py)**
 - All on, all off, dim, sunrise, go to bed and one page per light, through the unofficial `roku-smarthome` client. Tested against a fake service only. **Real bulbs and signing in on the TV: untested.**
 - The TV debug log used to record text typed into the web browser. It now logs "(text not logged)".
+
+**2026-12-23 | brs-node 2.7.3 (BrightScript simulator) and the hub's Python | Games (docs/games.md)**
+- All 19 games opened, took remote keys and drew correctly in the simulator, including the adventure with two simulated TVs in one party. **Untested on a real Roku** when this was written, so speed on a TV is unknown (the 3D maze is the heaviest).
+- Chess rules: legal moves, check and resulting positions matched python-chess on 17,755 random positions. Tested.
+- Adventure balance: 400 simulated games per party size; a sensible player wins about 60% alone, about 80% in a party. Tested.
+- qwen2.5:3b on the hub laptop writes about 8 tokens a second, plus about 5 s to load. Too slow to wait for, so the rules run in plain Python and the AI's description appears a few seconds later.
+- The simulator doesn't know `font:BoldSystemFontFile`; the test copy used a font file instead.
+- Web browser pointer: one tap used to jump about 95 px (13 px at once, then a step every 50 ms while the tap lasted). Now a tap is 8 px, holding glides after 0.25 s, and the pointer snaps to the middle of a nearby link or button. The snapping was tested in Chromium; **untested on the TV**.
+
+**2026-12-23 | hub on Arch Linux | Finding a device by name**
+- The hub has no mDNS service running, so `batocera.local` didn't resolve. `hubutil.lookup_local()` asks the network itself (one multicast DNS question) and got the address in 0.03 s. Swap controllers uses it, so a new address no longer breaks the button. Tested: the lookup and the SSH login; a full swap from the TV is untested.

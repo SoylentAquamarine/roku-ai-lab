@@ -1,0 +1,45 @@
+---
+title: Games
+---
+
+# Games
+
+The **Games** button (`menu:games`) opens a list of 19 barnyard games. Nothing is saved: leaving a game ends it.
+
+The same keys work everywhere: arrows and OK play, **Play** pauses, **Instant Replay** restarts, **Back** leaves.
+
+| Game | What it is |
+|---|---|
+| Coop Invaders | Chickens drop eggs, your tractor fires corn |
+| Cluck and Dagger | A turn-based adventure; every Roku and phone in the house can join the same party |
+| Pecking Order | Trivia; everyone answers at the same time |
+| Barnyard Chess | Against the hub (three levels) or another TV or phone |
+| Duck Parade | Snake with ducklings |
+| 2048 Eggs | 2048 |
+| Egg Crate | Falling blocks |
+| Barn Buster | Brick breaker with a goat |
+| When Pigs Fly | One button |
+| Corn Maze | A 3D maze; OK shows the map |
+| Farmer Says | Repeat the animals |
+| Barn Pairs | Memory |
+| Skunk Patrol | Minesweeper; \* or >> puts a flag |
+| Horse Power | Push the hay onto the spots; every puzzle is new and can be solved |
+| Bedtime in the Barn | Lights out |
+| Wise Owl Words | Guess the five-letter word |
+| Cows and Pigs | Four in a row |
+| Black Sheep | Reversi |
+| Foxy 21 | Blackjack for eggs |
+
+## How they work
+
+- **On the Roku:** 16 games run in the TV app (`channels/roku-ai-ui/components/games/`), so there's no delay.
+  `GameHost.brs` explains how to add one: write an object with `start`, `key` and `tick`, add it to `gameCreate`, and
+  list it in `GAMES` in `hub/update_status.py`.
+- **On the hub:** Cluck and Dagger, Pecking Order and Barnyard Chess run in `hub/game_*.py`. TVs ask for the current
+  view about once a second (`POST /api/games/<game>/<cmd>`), so several can play together. On a phone, open
+  `http://HUB:8090/play/`.
+- **The storyteller:** the adventure's rules and dice are plain Python. If Ollama runs on the hub, it adds a description
+  of each room a few seconds later. Config: `"games": {"story_model": "qwen2.5:3b"}`; `""` turns it off.
+- **Trivia questions** come from the [Open Trivia Database](https://opentdb.com/) (CC BY-SA 4.0), with a few built in for
+  when it can't be reached.
+- **Pictures** are drawn by `tools/make_game_images.py`.

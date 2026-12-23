@@ -84,7 +84,7 @@ sub stSide(d as Object)
                 if p.turn = true then c = "0x8F5327FF"
                 gTile(m.people, 0, y, 574, 72, c)
                 name = p.name
-                if p.you = true then name = name + " (you)"
+                if p.you = true then name = "You"
                 x = 22
                 if p.pic <> invalid and p.pic <> "" then
                     gPic(m.people, 10, y + 6, 66, 60, p.pic, "0xFFFFFFFF")
@@ -143,6 +143,7 @@ sub chStart()
         m.pcs.Push(p)
     end for
     m.frame = gFrame(m.canvas, m.sz, m.sz, 7, "0xF2C94CFF")
+    gTile(m.canvas, 1396, 116, 460, 440, "0x33402AF0")
     m.say = gText(m.canvas, 1420, 134, 420, 400, "Connecting to the hub...", 34, "0xFFFFFFFF", "left")
     m.say.wrap = true : m.say.vertAlign = "top"
     m.menu = m.canvas.createChild("Group")
