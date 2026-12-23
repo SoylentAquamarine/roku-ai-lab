@@ -14,6 +14,9 @@ sub initDoom()
     m.dTimer.observeField("fire", "doomRetry")
     m.dStats = m.top.findNode("dStats")
     m.dStats.observeField("fire", "doomStats")
+    m.dTitle = m.top.findNode("dTitle")
+    m.dGo = m.top.findNode("dGo")
+    m.dGo.observeField("fire", "doomGo")
     m.dWatch = m.top.findNode("dWatch")
     m.dWatch.observeField("fire", "doomWatch")
 end sub
@@ -26,7 +29,8 @@ sub startDoom()
         p.visible = false
         p.uri = ""
     end for
-    m.dSay.text = "Starting Doom..."
+    m.dTitle.visible = true
+    m.dSay.text = "Starting..."
     m.keys.setFocus(true)
     m.dHeld = 0 : m.dTapped = 0 : m.dNo = 0 : m.dFront = -1 : m.dShown = 0 : m.dCount = 0 : m.dMark = -1 : m.dBad = 0 : m.dBase = "" : m.dOrder = [0, 0, 0]
     if m.debug then doomBench()
@@ -51,6 +55,13 @@ sub onDoomStart()
     c = Instr(8, host, ":")            ' after "http://"
     if c > 0 then host = Left(host, c - 1)
     m.dBase = host + ":" + r.data.port.ToStr() + "/f.jpg?k="
+    m.dGo.control = "start"
+    m.dStamp = CreateObject("roDateTime").AsSeconds().ToStr() + "-"      ' never the same address twice: the TV keeps old pictures
+end sub
+
+' The title stays up long enough to read the buttons; OK skips it.
+sub doomGo()
+    if m.mode <> "doom" or m.dBase = "" or m.dNo > 0 then return
     m.dStats.control = "start"
     m.dWatch.control = "start"
     doomAsk(0)
@@ -60,7 +71,7 @@ end sub
 sub doomAsk(i as Integer)
     m.dNo = m.dNo + 1
     m.dOrder[i] = m.dNo
-    m.dPages[i].uri = m.dBase + m.dHeld.ToStr() + "&p=" + m.dTapped.ToStr() + "&n=" + m.dNo.ToStr()
+    m.dPages[i].uri = m.dBase + m.dHeld.ToStr() + "&p=" + m.dTapped.ToStr() + "&n=" + m.dStamp + m.dNo.ToStr()
     m.dTapped = 0
 end sub
 
@@ -98,6 +109,7 @@ sub doomLoaded(i as Integer)
     m.dFront = i
     if was < 0 then
         m.dSay.text = ""
+        m.dTitle.visible = false
         was = 2
     end if
     doomAsk(was)
@@ -141,6 +153,10 @@ function doomKey(key as String, press as Boolean) as Boolean
         if press then stopDoom()
         return true
     end if
+    if m.dNo = 0 then
+        if press and LCase(key) = "ok" then doomGo()
+        return true
+    end if
     bits = { up: 1, down: 2, left: 4, right: 8, ok: 16, play: 32, options: 64, rewind: 132, fastforward: 136, replay: 32 }
     b = bits[LCase(key)]
     if b = invalid then return true
@@ -157,6 +173,7 @@ sub stopDoom()
     m.dStats.control = "stop"
     m.dTimer.control = "stop"
     m.dWatch.control = "stop"
+    m.dGo.control = "stop"
     m.mode = "dashboard"
     m.dGroup.visible = false
     for each p in m.dPages

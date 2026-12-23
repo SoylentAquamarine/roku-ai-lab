@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Doom for the hub and fetches the free Freedoom levels.   bash hub/doom/build.sh <HUB_BASE>/doom
-# Needs gcc, git, curl, python3. The engine is GPL-2.0 (doomgeneric), Freedoom is BSD; neither is copied into this repo.
+# Needs gcc, git, curl, python3 with numpy. The engine is GPL-2.0 (doomgeneric), Freedoom is BSD; neither is copied into this repo.
 set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd)
 OUT=${1:?where to put it, e.g. /srv/roku-ai-hub/doom}
@@ -37,4 +37,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 P
 fi
 echo "7323bcc168c5a45ff10749b339960e98314740a734c30d4b9f3337001f9e703d  $OUT/freedoom1.wad" | sha256sum -c --quiet
+# our own pictures: drawn here, then put into Freedoom's file
+python3 "$SRC/make_barn_art.py" "$OUT/freedoom1.wad" "$T/barn.wad"
+mkdir -p "$OUT/barn"
+python3 "$SRC/merge_wad.py" "$OUT/freedoom1.wad" "$T/barn.wad" "$T/new.wad"
+mv "$T/new.wad" "$OUT/barn/freedoom1.wad"
 echo "Doom is ready in $OUT"

@@ -95,3 +95,8 @@ Format: **date | device and Roku OS | what we tried | what happened**
 **2026-12-23 12:55 | Philips Roku TV, Roku OS 16.0.4 | First games on a real TV**
 - Coop Invaders, Cluck and Dagger, Pecking Order, Duck Parade, 2048 Eggs and Egg Crate opened on the TV from the hub's library, no sideload. Tested by the owner.
 - Barnyard Chess froze the app. Likely cause: `if node.color <> "0x..."`. A real Roku gives a node's colour back as a number and stops on the comparison; the simulator gives back text, so it passed there. Fixed by keeping the colours in an array. **Never compare a node's colour with a string.**
+
+**2026-12-23 13:45 | Philips Roku TV, Roku OS 16.0.4 | Video from the hub as single pictures (Doom)**
+- Three posters taking turns, each loading the next 640 x 400 JPEG (about 50 KB) from the hub: **48 to 58 pictures a second** on the TV over about five minutes of play, none failed. Tested by the owner. Key presses ride along in the picture's address, so no extra requests are needed.
+- The TV keeps pictures by address: addresses must never repeat, or an old picture comes back (seen in the simulator).
+- BrightScript on this TV: 20,000 four-byte reads from a byte array in 40 ms, 100,000 simple sums in 26 ms. A Doom converted to BrightScript (wasm2brs) does millions of such steps per picture, so it would need seconds per picture. That is an estimate from these two numbers; the converted Doom itself was not run.

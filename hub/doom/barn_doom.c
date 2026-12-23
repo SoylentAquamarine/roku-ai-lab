@@ -4,7 +4,7 @@
 // One process = one player. A tiny web server gives the TV the newest picture and reads the remote from the same request:
 //   GET /f.jpg?k=<keys held>&p=<keys tapped since the last request>   -> JPEG
 // Keys: 1 up, 2 down, 4 left, 8 right, 16 fire, 32 use, 64 next weapon, 128 strafe (with left / right), 256 menu.
-// The process ends by itself when nobody has asked for a picture for a while.
+// When nobody asks for pictures the game stands still, and after a while the process ends by itself.
 //   barn_doom <port> <seconds idle> <jpeg quality> <scale 1|2> [doom arguments, e.g. -iwad freedoom1.wad -warp 1 1]
 #include <arpa/inet.h>
 #include <netinet/tcp.h>
@@ -32,8 +32,7 @@ static uint32_t shown[W * H];
 static unsigned frame_no;
 static int held, idle_s = 30, quality = 75, scale = 2;
 static int until[9];
-static time_t last_ask;
-static uint32_t t0;
+static uint32_t last_ask, t0;                // t0 moves on while the game is paused
 
 static uint32_t now_ms(void) {
     struct timespec t;
@@ -50,10 +49,16 @@ void DG_DrawFrame(void) {
     pthread_mutex_lock(&mu);
     memcpy(shown, DG_ScreenBuffer, sizeof shown);
     frame_no++;
-    int gone = time(NULL) - last_ask > idle_s;
     pthread_cond_broadcast(&fresh);
+    uint32_t since = now_ms();
+    while (now_ms() - last_ask > 1000) {        // nobody is watching: wait, and leave after a while
+        if (now_ms() - last_ask > (uint32_t)idle_s * 1000) _exit(0);
+        pthread_mutex_unlock(&mu);
+        usleep(20000);
+        pthread_mutex_lock(&mu);
+    }
+    t0 += now_ms() - since;
     pthread_mutex_unlock(&mu);
-    if (gone) _exit(0);
 }
 
 // The remote's keys as Doom keys. Going forward also runs after a moment and keeps trying doors and switches, so one
@@ -67,7 +72,7 @@ int DG_GetKey(int *pressed, unsigned char *key) {
     int want[NKEYS] = {0};
     uint32_t t = now_ms();
     pthread_mutex_lock(&mu);
-    int k = time(NULL) - last_ask > 1 ? 0 : held;
+    int k = now_ms() - last_ask > 1000 ? 0 : held;
     for (int i = 0; i < 9; i++)
         if ((int)(until[i] - t) > 0) k |= 1 << i;
     pthread_mutex_unlock(&mu);
@@ -133,7 +138,7 @@ static void *serve(void *arg) {
         }
         int k = number(req, "k="), p = number(req, "p=");
         pthread_mutex_lock(&mu);
-        last_ask = time(NULL);
+        last_ask = now_ms();
         held = k;
         for (int i = 0; i < 9; i++)
             if (p & (1 << i)) until[i] = now_ms() + 130;
@@ -187,7 +192,7 @@ int main(int argc, char **argv) {
     struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(atoi(argv[1])), .sin_addr.s_addr = htonl(INADDR_ANY)};
     if (bind(s, (void *)&a, sizeof a) || listen(s, 16)) return perror("port"), 1;
     t0 = now_ms();
-    last_ask = time(NULL);
+    last_ask = now_ms();
     pthread_t t;
     pthread_create(&t, NULL, listener, &s);
     argv[4] = argv[0];

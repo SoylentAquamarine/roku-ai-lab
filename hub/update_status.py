@@ -387,7 +387,7 @@ def live_buttons(buttons):
         if b.get("detail"):
             btn["detail"] = b["detail"]   # a short line under the tile's name on the TV
         if b["id"] == "doom:" and not b.get("pics"):
-            b.update(pics=["foe-imp"], tint="0x5A1410FF")
+            b.update(pics=["doom-chicken"], tint="0x5A1410FF")
         if b["id"] == "menu:games" and not b.get("pics"):
             b.update(pics=["farm-5", "farm-0"], tint="0x8A2F28FF")
         for k in ("pics", "tint"):          # pictures and a colour for the tile

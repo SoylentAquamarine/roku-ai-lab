@@ -1,5 +1,6 @@
 """Starts and finds Doom for each TV: one barn_doom process per player (doom/barn_doom.c), on its own port. The TV talks
-to that port directly. A process ends by itself half a minute after its TV stops asking for pictures."""
+to that port directly. The game pauses when
+its TV stops asking for pictures, and the process ends by itself after 15 minutes of that."""
 import os, subprocess, threading, time
 
 BASE = os.environ.get("HUB_BASE", "/srv/roku-ai-hub")
@@ -26,7 +27,7 @@ def start(player, episode=1, level=1, skill=2):
         for port in free:
             home = os.path.join(BASE, "state", f"doom-{port}")
             os.makedirs(home, exist_ok=True)
-            p = subprocess.Popen([exe, str(port), "30", "72", "2", "-iwad", wad, "-warp", str(episode), str(level), "-skill", str(skill)],
+            p = subprocess.Popen([exe, str(port), "900", "72", "2", "-iwad", wad, "-warp", str(episode), str(level), "-skill", str(skill)],
                                  cwd=home, env=dict(os.environ, HOME=home), stdin=subprocess.DEVNULL,
                                  stdout=open(os.path.join(home, "log.txt"), "w"), stderr=subprocess.STDOUT)
             time.sleep(0.4)
