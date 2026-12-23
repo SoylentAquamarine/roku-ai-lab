@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="libpkg:/components/HubMain.brs" />
     <script type="text/brightscript" uri="libpkg:/components/Browser.brs" />
     <script type="text/brightscript" uri="libpkg:/components/games/GameHost.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/games/Doom.brs" />
     <script type="text/brightscript" uri="libpkg:/components/games/Puzzle.brs" />
     <script type="text/brightscript" uri="libpkg:/components/games/Arcade.brs" />
     <script type="text/brightscript" uri="libpkg:/components/games/Table.brs" />
@@ -139,6 +140,18 @@
                 </Label>
             </Group>
         </Group>
+        <Group id="doom" visible="false">
+            <Rectangle color="0x000000FF" width="1920" height="1080" />
+            <Poster id="dA" translation="[96,0]" width="1728" height="1080" loadDisplayMode="scaleToFill" />
+            <Poster id="dB" translation="[96,0]" width="1728" height="1080" loadDisplayMode="scaleToFill" />
+            <Poster id="dC" translation="[96,0]" width="1728" height="1080" loadDisplayMode="scaleToFill" />
+            <Label id="dSay" translation="[96,440]" width="1728" horizAlign="center" color="0xF2C94CFF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+            </Label>
+        </Group>
+        <Timer id="dTimer" repeat="false" duration="0.4" />
+        <Timer id="dWatch" repeat="true" duration="0.3" />
+        <Timer id="dStats" repeat="true" duration="5" />
         <Rectangle id="keyCatcher" width="1" height="1" color="0x00000000" focusable="true" />
         <Timer id="focusTimer" repeat="false" duration="0.2" />
         <Timer id="detailTimer" repeat="true" duration="30" />

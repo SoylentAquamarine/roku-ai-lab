@@ -17,6 +17,7 @@ POST /api/preview/<site>       screenshots a configured site for the TV (preview
 POST /api/ups/<name>           another machine's UPS readings (ups/ups_push.py)
 POST /api/ai-services/<name>   an AI service's plan / usage, merged into ai-services/<name>.json (usage/claude_usage.py)
 GET  /api/lights/login         is the hub signed in to Roku for the lights?   POST /api/lights/forget  sign out
+POST /api/doom/start           starts Doom for one TV (game_doom.py) -> {"port"}
 POST /api/games/<game>/<cmd>   games that run on the hub, shared by every TV and phone (game_hub.py)
 GET  /play/                    the same games on a phone
 *    /api/browser/*, /browser/frame.jpg   passed through to the browser service (browser/browser_service.py)
@@ -253,6 +254,12 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
                 return self.send_json(400, {"ok": False, "error": str(e)})
         if path.startswith("/api/browser/"):
             return self.proxy_browser("POST")
+        if path == "/api/doom/start":              # a Doom of your own; the TV gets its pictures from the port in the answer
+            import game_doom
+            try:
+                return self.send_json(200, game_doom.start(str(self.body_json().get("player", ""))[:80]))
+            except (ValueError, OSError) as e:
+                return self.send_json(500, {"ok": False, "error": str(e)})
         if path == "/api/config/full":
             try:
                 new = self.body_json(limit=1_000_000)

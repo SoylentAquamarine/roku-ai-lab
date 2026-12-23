@@ -10,6 +10,7 @@ Button ids the TV app understands:
   screen:<name>        full-screen detail page from <name>.json (e.g. screen:ups)
   preview:<site>       screenshot viewer for a configured website
   game:<name>          a game (channels/roku-ai-ui/components/games); menu:games lists them all
+  doom:                Doom, running on the hub (doom/, game_doom.py)
   browser:             the remote web browser (browser:<url> opens that address)
 Settings: <HUB_BASE>/config.json (see config.example.json).
 """
@@ -385,6 +386,8 @@ def live_buttons(buttons):
         btn = {"id": b["id"], "label": b["label"]}
         if b.get("detail"):
             btn["detail"] = b["detail"]   # a short line under the tile's name on the TV
+        if b["id"] == "doom:" and not b.get("pics"):
+            b.update(pics=["foe-imp"], tint="0x5A1410FF")
         if b["id"] == "menu:games" and not b.get("pics"):
             b.update(pics=["farm-5", "farm-0"], tint="0x8A2F28FF")
         for k in ("pics", "tint"):          # pictures and a colour for the tile
