@@ -15,11 +15,12 @@ input{background:#1c2a3a}button:active{background:#3fb950}button.back{background
 #board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;margin:10px 0}
 #board div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:min(9vw,54px);line-height:1;background:#b98a52;user-select:none}
 #board .d{background:#6b4a2f}#board .m{background:#3f9a5a}#board .s{background:#c9a227}#board .l{background:#8a7a35}
+.cards{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.cards img{width:74px}.cards .no{opacity:.45}
 #board .w{color:#fff}#board .b{color:#0b0f14}
 </style></head><body><main id="app"></main>
 <script>
 const $ = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const app = document.getElementById("app"), GAMES = { rpg: "Cluck and Dagger", trivia: "Pecking Order", chess: "Barnyard Chess" };
+const app = document.getElementById("app"), GAMES = { rpg: "Cluck and Dagger", trivia: "Pecking Order", chess: "Barnyard Chess", goats: "Crazy Goats" };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("play") || "{}"); } catch (e) {}
 const me = mem.id || "phone-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
 let nick = mem.nick || "", game = "", view = null, from = "", timer = 0, drawn = "";
@@ -53,9 +54,12 @@ function draw() {
   if (v.scene) out.push($("div", { id: "scene", textContent: v.scene }));
   if (v.log) out.push($("div", { id: "log", textContent: v.log }));
   if (v.wait) out.push($("div", { id: "wait", textContent: v.wait }));
+  if (v.table) out.push($("div", { className: "cards" }, ...v.table.map((c) => $("img", { src: `/cards/classic/${c}.png`, alt: c }))));
+  if (v.hand) out.push($("div", { className: "cards" }, ...v.hand.map((c, i) => $("img", { src: `/cards/classic/${c}.png`, alt: c,
+    className: v.play.length && !v.play.includes(i) ? "no" : "", onclick: () => v.play.includes(i) && act("card" + i) }))));
   for (const c of v.choices || []) out.push($("button", { textContent: c.label, onclick: () => act(c.id) }));
   for (const [list, cls] of [[v.foes || [], "who foe"], [v.players || [], "who"]])
-    for (const p of list) out.push($("div", { className: cls + (p.turn ? " turn" : "") }, $("span", { textContent: p.name + (p.you ? " (you)" : "") }), $("span", { textContent: p.detail })));
+    for (const p of list) out.push($("div", { className: cls + (p.turn ? " turn" : "") }, $("span", { textContent: p.name + (p.you ? " (you)" : "") }), $("span", { textContent: p.detail ?? `${p.count} cards, ${p.points} points` })));
   app.replaceChildren(...out);
 }
 function board(v) {

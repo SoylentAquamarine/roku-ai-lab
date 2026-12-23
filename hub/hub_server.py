@@ -120,7 +120,8 @@ def clean_bookmarks(items):
 
 class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        # card and dungeon pictures never change: the TV may keep them for a day
+        self.send_header("Cache-Control", "max-age=86400" if self.path.startswith(("/cards/", "/tiles/")) else "no-store")
         super().end_headers()
 
     def send_json(self, code, obj):
@@ -245,6 +246,7 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
         g = re.match(r"^/api/games/([a-z0-9-]{1,40})/([a-z]{1,20})$", path)
         if g:
             import game_hub
+            game_hub.refresh_screens = rebuild_screens
             try:
                 return self.send_json(*game_hub.handle(g.group(1), g.group(2), self.body_json()))
             except (ValueError, AttributeError) as e:

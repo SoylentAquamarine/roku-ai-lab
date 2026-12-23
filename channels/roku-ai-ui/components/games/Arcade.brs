@@ -3,7 +3,7 @@
 
 ' ==================== Snake ====================
 function snNew() as Object
-    return { title: "Duck Parade", hint: "Arrows steer mother duck   ·   Corn brings another duckling   ·   Don't hit anything", start: snStart, key: snKey, tick: snTick, food: snFood, spot: snSpot }
+    return { title: "Duck Parade", start: snStart, key: snKey, tick: snTick, food: snFood, spot: snSpot }
 end function
 
 sub snStart()
@@ -95,7 +95,7 @@ end sub
 
 ' ==================== Falling Blocks ====================
 function blNew() as Object
-    return { title: "Egg Crate", hint: "Left / Right move   ·   Up turns   ·   Down faster   ·   OK drops", start: blStart, key: blKey, tick: blTick, paint: blPaint, fits: blFits, spawn: blSpawn, land: blLand, spots: blSpots }
+    return { title: "Egg Crate", start: blStart, key: blKey, tick: blTick, paint: blPaint, fits: blFits, spawn: blSpawn, land: blLand, spots: blSpots }
 end function
 
 sub blStart()
@@ -291,7 +291,7 @@ end sub
 
 ' ==================== Brick Breaker ====================
 function brNew() as Object
-    return { title: "Barn Buster", hint: "Left / Right move the straw bed   ·   OK launches the goat", start: brStart, key: brKey, tick: brTick, status: brStatus }
+    return { title: "Barn Buster", start: brStart, key: brKey, tick: brTick, status: brStatus }
 end function
 
 sub brStart()
@@ -402,7 +402,7 @@ end sub
 ' One shot at a time, hay barricades that crumble under eggs and corn, a flying pig worth bonus points, an extra
 ' tractor at 1500. Every wave is SPEEDUP times faster than the one before and starts a step lower.
 function alNew() as Object
-    return { title: "Coop Invaders", hint: "Left / Right drive   ·   OK fires corn   ·   Hide behind the hay", start: alStart, key: alKey, tick: alTick, status: alStatus, shoot: alShoot, wave: alWave, hay: alHay, crumble: alCrumble, score: alScore, lose: alLose }
+    return { title: "Coop Invaders", start: alStart, key: alKey, tick: alTick, status: alStatus, shoot: alShoot, wave: alWave, hay: alHay, crumble: alCrumble, score: alScore, lose: alLose }
 end function
 
 sub alStart()
@@ -669,7 +669,7 @@ end sub
 
 ' ==================== When Pigs Fly (one button) ====================
 function rkNew() as Object
-    return { title: "When Pigs Fly", hint: "One button: OK or Up flaps", start: rkStart, key: rkKey, tick: rkTick }
+    return { title: "When Pigs Fly", start: rkStart, key: rkKey, tick: rkTick }
 end function
 
 sub rkStart()
@@ -738,7 +738,7 @@ end sub
 
 ' ==================== Corn Maze (walls drawn as columns, the way early-90s games did it) ====================
 function mzNew() as Object
-    return { title: "Corn Maze", hint: "You're a lost cow   ·   Up / Down walk   ·   Left / Right turn   ·   OK: map   ·   Find the red barn", start: mzStart, key: mzKey, tick: mzTick, build: mzBuild, draw: mzDraw, free: mzFree }
+    return { title: "Corn Maze", start: mzStart, key: mzKey, tick: mzTick, build: mzBuild, draw: mzDraw, free: mzFree }
 end function
 
 ' Carves a maze into a w x w grid of blocks (1 = corn, 0 = open, 2 = the barn)
@@ -915,7 +915,7 @@ end sub
 
 ' ==================== Echo ====================
 function ecNew() as Object
-    return { title: "Farmer Says", hint: "Watch the animals, then repeat them with the arrows", start: ecStart, key: ecKey, tick: ecTick, light: ecLight, more: ecMore }
+    return { title: "Farmer Says", start: ecStart, key: ecKey, tick: ecTick, light: ecLight, more: ecMore }
 end function
 
 sub ecStart()
@@ -936,10 +936,11 @@ end sub
 sub ecMore()
     m.seq.Push(Rnd(4) - 1)
     m.at = 0 : m.showing = true : m.phase = 0
+    if m.seq.Count() = 1 then m.phase = -3     ' give the pictures time to load before the very first flash
     m.say.text = "Watch"
     m.scoreText = "Round " + m.seq.Count().ToStr()
     m.light(-1)
-    m.speed = 0.35
+    m.speed = 0.4
 end sub
 
 sub ecLight(n as Integer)

@@ -4,7 +4,7 @@ title: Games
 
 # Games
 
-The **Games** button (`menu:games`) opens a list of 19 barnyard games. Nothing is saved: leaving a game ends it.
+The **Games** button (`menu:games`) opens the list of barnyard games, and **Cards** inside it opens the card games. Nothing is saved: leaving a game ends it.
 
 The same keys work everywhere: arrows and OK play, **Play** pauses, **Instant Replay** restarts, **Back** leaves.
 
@@ -28,7 +28,14 @@ The same keys work everywhere: arrows and OK play, **Play** pauses, **Instant Re
 | Wise Owl Words | Guess the five-letter word |
 | Cows and Pigs | Four in a row |
 | Black Sheep | Reversi |
+| **Cards:** Crazy Goats | Crazy eights for up to four TVs and phones; farm animals fill empty chairs |
+| Haystack Solitaire | Klondike |
+| Barn Poker | Video poker, jacks or better |
 | Foxy 21 | Blackjack for eggs |
+| High Hen, Low Hen | Higher or lower |
+
+**Choose the deck** (in Cards) sets one deck for every card game on every TV: Classic, Barnyard, Big Print or Four
+Colour. The choice is kept on the hub in `state/deck`.
 
 ## How they work
 
@@ -42,4 +49,12 @@ The same keys work everywhere: arrows and OK play, **Play** pauses, **Instant Re
   of each room a few seconds later. Config: `"games": {"story_model": "qwen2.5:3b"}`; `""` turns it off.
 - **Trivia questions** come from the [Open Trivia Database](https://opentdb.com/) (CC BY-SA 4.0), with a few built in for
   when it can't be reached.
-- **Pictures** are drawn by `tools/make_game_images.py`.
+- **Pictures** are drawn by `tools/make_game_images.py`, and the decks by `tools/make_cards.py`. The hub serves the decks
+  at `/cards/<deck>/`.
+
+## Credits
+
+- **Classic deck:** Byron Knoll's vector playing cards, public domain, from
+  [notpeter/Vector-Playing-Cards](https://github.com/notpeter/Vector-Playing-Cards) (commit `861b338`). The back is ours.
+- **Trivia questions:** [Open Trivia Database](https://opentdb.com/), CC BY-SA 4.0.
+- Letters and chess pieces are drawn with the free DejaVu fonts.

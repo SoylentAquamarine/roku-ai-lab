@@ -35,10 +35,45 @@ function gameCreate(id as String) as Object
     if id = "four" then return f4New()
     if id = "reversi" then return rvNew()
     if id = "blackjack" then return bjNew()
+    if id = "highlow" then return hlNew()
+    if id = "poker" then return pkNew()
+    if id = "solitaire" then return slNew()
+    if id = "goats" then return tbNew("Crazy Goats")
+    if id = "decks" then return dkNew()
     if id = "chess" then return chNew()
     if id = "rpg" then return stNew("rpg", "Cluck and Dagger")
     if id = "trivia" then return stNew("trivia", "Pecking Order")
     return invalid
+end function
+
+' For every game: the goal in one line, and what the buttons do (Play, Replay and Back are added by the host)
+function gameHelp() as Object
+    h = {}
+    h["invaders"] = ["Shoot every hen before they reach the ground, and mind the falling eggs", "Left / Right: drive   ·   OK: fire corn"]
+    h["rpg"] = ["Clear nine rooms together and beat the boss in the last one", "Arrows: pick   ·   OK: choose"]
+    h["trivia"] = ["Answer before the time runs out; quick answers score more", "Arrows: pick   ·   OK: answer"]
+    h["chess"] = ["Trap the other king", "Arrows: move   ·   OK: pick up a piece, OK again: put it down"]
+    h["snake"] = ["Eat the corn, grow the parade, don't hit the fence or your own ducklings", "Arrows: steer mother duck"]
+    h["2048"] = ["Join equal eggs until you make a 2048 egg", "Arrows: roll every egg that way"]
+    h["blocks"] = ["Fill a whole row to clear it; don't let the crate fill up", "Left / Right: move   ·   Up: turn   ·   Down: faster   ·   OK: drop"]
+    h["bricks"] = ["Knock out every board and keep the goat in the air", "Left / Right: move the straw bed   ·   OK: launch"]
+    h["fly"] = ["Fly through the gaps between the posts", "OK or Up: flap"]
+    h["maze"] = ["You're a lost cow: find the red barn", "Up / Down: walk   ·   Left / Right: turn   ·   OK: map"]
+    h["echo"] = ["Watch the animals light up, then repeat the same order", "Arrows: press that animal"]
+    h["pairs"] = ["Find all twelve matching pairs", "Arrows: move   ·   OK: turn a card over"]
+    h["mines"] = ["Dig up every square without waking a skunk; numbers count the skunks around them", "OK: dig, or clear around a number   ·   * or >>: flag"]
+    h["boxes"] = ["Push every hay bale onto a green spot; you can't pull", "Arrows: walk and push   ·   OK: undo"]
+    h["lights"] = ["Turn every window dark; each one also flips the windows beside it", "Arrows: move   ·   OK: switch"]
+    h["word"] = ["Guess the five-letter word in six tries. Green: right place. Yellow: wrong place", "Arrows: pick a letter   ·   OK: type it   ·   <<: delete"]
+    h["four"] = ["Get four cows in a row before the TV gets four pigs", "Left / Right: pick a column   ·   OK: drop a cow"]
+    h["reversi"] = ["Trap black sheep between white ones to turn them white; most sheep wins", "Arrows: move   ·   OK: place on a dot"]
+    h["blackjack"] = ["Get closer to 21 than the fox without going over", "Left / Right: choose   ·   OK: do it"]
+    h["highlow"] = ["Guess if the next card is higher or lower. Aces are low, ties count for you", "Up: higher   ·   Down: lower"]
+    h["poker"] = ["Keep your best cards and draw the rest; a pair of jacks or better wins", "Arrows: move   ·   OK: keep a card, or Draw"]
+    h["solitaire"] = ["Build each suit from ace to king at the top right", "OK: pick up, put down   ·   OK twice: send it where it fits   ·   >>: deal"]
+    h["goats"] = ["Match the suit or the number; first one out of cards wins; eights are wild", "Left / Right: pick a card   ·   OK: play it   ·   Up: draw"]
+    h["decks"] = ["One deck for every card game, on every TV", "Left / Right: look   ·   OK: use this deck"]
+    return h
 end function
 
 sub startGame(id as String)
@@ -72,14 +107,22 @@ sub newGame(carry = invalid as Dynamic)
     m.game.canvas = m.gCanvas
     m.game.level = m.gLevel
     m.game.carry = carry
+    m.game.cards = m.top.server + "/cards/" + m.deck + "/"
     m.game.held = ""
     m.game.over = false
     m.game.speed = 0
     m.game.scoreText = ""
     m.game.ask = invalid
-    m.top.findNode("gTitle").text = m.game.title
-    m.top.findNode("gHint").text = m.game.hint + "   ·   Play: pause   ·   Replay: restart   ·   Back: leave"
-    if m.game.online = true then m.top.findNode("gHint").text = m.game.hint + "   ·   Back: leave"
+    ' the familiar name of the game, in brackets after ours
+    kinds = { "invaders": "Space Shooter", "rpg": "Turn-Based RPG", "trivia": "Trivia", "chess": "Chess", "snake": "Snake", "2048": "Number Merge", "blocks": "Falling Blocks", "bricks": "Brick Breaker", "fly": "Flappy Flyer", "maze": "3D Maze", "echo": "Memory Lights", "pairs": "Memory Match", "mines": "Minesweeper", "boxes": "Sokoban", "lights": "Light Switch Puzzle", "word": "Word Guess", "four": "Four in a Row", "reversi": "Reversi", "goats": "Crazy Eights", "solitaire": "Klondike", "poker": "Video Poker", "blackjack": "Blackjack", "highlow": "Higher or Lower" }
+    big = m.game.title
+    if kinds[m.gameId] <> invalid then big = big + "  (" + kinds[m.gameId] + ")"
+    m.top.findNode("gTitle").text = big
+    help = gameHelp()[m.gameId]            ' [what the game is about, what the buttons do]
+    m.top.findNode("gGoal").text = help[0]
+    keys = help[1] + "   ·   Play: pause   ·   Replay: restart   ·   Back: leave"
+    if m.game.online = true then keys = help[1] + "   ·   Back: leave"
+    m.top.findNode("gHint").text = keys
     m.game.start()
     gameSync()
 end sub
@@ -218,6 +261,10 @@ sub onGameData()
     m.gTask = invalid
     if m.mode <> "game" or m.game = invalid or m.game.online <> true then return
     if r.ok then
+        if m.gameId = "decks" then
+            r.data.base = m.top.server + "/cards/"
+            m.deck = r.data.deck
+        end if
         m.game.data(r.data)
     else
         m.game.data({ error: s(r.error) })

@@ -15,11 +15,12 @@ N=${HUB_NAME:-roku}
 U=${HUB_USER:-${SUDO_USER:-root}}
 echo "Installing roku-ai-hub to $B (services: $N-*, user: $U)"
 
-mkdir -p "$B/bin" "$B/actions" "$B/state/ups" "$B/www/roku" "$B/www/setup" "$B/www/play"
+mkdir -p "$B/bin" "$B/actions" "$B/state/ups" "$B/www/roku" "$B/www/setup" "$B/www/play" "$B/www/cards"
 cp "$SRC"/*.py "$SRC"/ups/*.py "$SRC"/browser/*.py "$B/bin/"
 cp "$SRC"/actions/* "$B/actions/"
 cp "$SRC"/web/setup/* "$B/www/setup/"
 cp "$SRC"/web/play/* "$B/www/play/"
+cp -r "$SRC"/web/cards/. "$B/www/cards/"
 # The TV screens: packaged as a component library that the Roku AI Hub app downloads from the hub
 python3 "$SRC/build_lib.py" "$SRC/../channels/roku-ai-ui" "$B/www/roku" "$SRC/../channels/roku-ai-shell"
 if [ -n "${HUB_CONFIG:-}" ]; then cp "$HUB_CONFIG" "$B/config.json"

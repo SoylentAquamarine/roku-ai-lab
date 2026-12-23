@@ -3,7 +3,7 @@
 
 ' ==================== Four in a Row ====================
 function f4New() as Object
-    return { title: "Cows and Pigs", hint: "Left / Right pick a column   ·   OK drops your cow   ·   Four in a row wins", start: f4Start, key: f4Key, tick: f4Tick, drop: f4Drop, wins: f4Wins, place: f4Place, think: f4Think, room: f4Room, rate: f4Rate }
+    return { title: "Cows and Pigs", start: f4Start, key: f4Key, tick: f4Tick, drop: f4Drop, wins: f4Wins, place: f4Place, think: f4Think, room: f4Room, rate: f4Rate }
 end function
 
 sub f4Start()
@@ -146,7 +146,7 @@ end sub
 
 ' ==================== Reversi ====================
 function rvNew() as Object
-    return { title: "Black Sheep", hint: "OK puts a sheep on a dot; trapped sheep join your flock", start: rvStart, key: rvKey, tick: rvTick, flips: rvFlips, play: rvPlay, paint: rvPaint, moves: rvMoves, after: rvAfter }
+    return { title: "Black Sheep", start: rvStart, key: rvKey, tick: rvTick, flips: rvFlips, play: rvPlay, paint: rvPaint, moves: rvMoves, after: rvAfter }
 end function
 
 sub rvStart()
@@ -287,7 +287,7 @@ end sub
 
 ' ==================== Blackjack (play chips only) ====================
 function bjNew() as Object
-    return { title: "Foxy 21", hint: "Left / Right choose, OK does it   ·   The fox stands on 17   ·   You bet eggs, not money", start: bjStart, key: bjKey, tick: bjTick, card: bjCard, total: bjTotal, show: bjShow, deal: bjDeal, finish: bjFinish, draw: bjDraw }
+    return { title: "Foxy 21", start: bjStart, key: bjKey, tick: bjTick, card: bjCard, total: bjTotal, show: bjShow, deal: bjDeal, finish: bjFinish, draw: bjDraw }
 end function
 
 sub bjStart()
@@ -350,17 +350,10 @@ function bjTotal(h as Object) as Integer
 end function
 
 sub bjCard(c as Object, x as Integer, y as Integer, back as Boolean)
-    if back then
-        gTile(m.hands, x, y, 190, 270, "0xA83A30FF")
-        gPic(m.hands, x + 35, y + 80, 120, 108, "farm-3", "0xFFFFFFFF")
-        return
-    end if
-    red = "0xD0312DFF"
-    if c.su = 0 or c.su = 3 then red = "0x14181FFF"
-    gTile(m.hands, x, y, 190, 270, "0xFAFAF5FF")
     names = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
-    gText(m.hands, x + 14, y + 8, 100, 70, names[c.r - 1], 56, red, "left")
-    gPic(m.hands, x + 45, y + 110, 100, 110, "suit-" + c.su.ToStr(), red)
+    pic = names[c.r - 1] + Mid("SHDC", c.su + 1, 1)
+    if back then pic = "back"
+    gCard(m.hands, x, y, 190, 271, m.cards, pic)
 end sub
 
 sub bjShow()

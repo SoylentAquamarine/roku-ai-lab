@@ -3,11 +3,12 @@
 POST /api/games/<game>/<cmd>   {"player": <id of the TV or phone>, "name": "Living Room", ...} -> that player's view
   join, view, leave
   act    {"choice": <id from the view>, "key": <the view's key>}   (a stale key is ignored)
-Games: rpg (game_rpg.py), trivia (game_trivia.py), chess (game_chess.py). All in memory: nothing is saved.
+Games: rpg (game_rpg.py), trivia (game_trivia.py), chess (game_chess.py), goats and decks (game_cards.py). All in memory: nothing is saved.
 """
 import re
 
 _games = {}
+refresh_screens = lambda: None          # hub_server.py puts its own "rebuild the screens" here
 
 
 def game(name):
@@ -18,6 +19,10 @@ def game(name):
             from game_trivia import Trivia as G
         elif name == "chess":
             from game_chess import Chess as G
+        elif name == "goats":
+            from game_cards import CrazyGoats as G
+        elif name == "decks":
+            from game_cards import Decks as G
         else:
             return None
         _games[name] = G()

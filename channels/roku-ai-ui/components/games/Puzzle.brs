@@ -3,7 +3,7 @@
 
 ' ==================== 2048 ====================
 function t48New() as Object
-    return { title: "2048 Eggs", hint: "Arrows roll every egg; equal eggs join", start: t48Start, key: t48Key, tick: t48Tick, paint: t48Paint, addTile: t48Add, canMove: t48CanMove }
+    return { title: "2048 Eggs", start: t48Start, key: t48Key, tick: t48Tick, paint: t48Paint, addTile: t48Add, canMove: t48CanMove }
 end function
 
 sub t48Start()
@@ -112,7 +112,7 @@ end function
 
 ' ==================== Mines ====================
 function mnNew() as Object
-    return { title: "Skunk Patrol", hint: "OK digs   ·   * or >> puts a flag", start: mnStart, key: mnKey, tick: t48Tick, near: mnNear, lay: mnLay, dig: mnDig, show: mnShow, place: mnPlace }
+    return { title: "Skunk Patrol", start: mnStart, key: mnKey, tick: t48Tick, near: mnNear, lay: mnLay, dig: mnDig, show: mnShow, place: mnPlace, around: mnAround, lost: mnLost, check: mnCheck }
 end function
 
 sub mnStart()
@@ -201,22 +201,56 @@ sub mnShow()
     end for
 end sub
 
+sub mnLost()
+    m.show()
+    m.over = true
+    m.overText = "Phew! You woke a skunk"
+end sub
+
+sub mnCheck()
+    if m.left = 0 then
+        m.over = true
+        m.overText = "All clear! Every skunk is still asleep"
+    end if
+end sub
+
+' OK on an open number that already has that many flags around it: dig all the other squares around it.
+' A flag in the wrong place wakes a skunk, as it should.
+sub mnAround(i as Integer)
+    ns = m.near(i)
+    mines = 0 : flags = 0
+    for each n in ns
+        if m.mine[n] then mines = mines + 1
+        if m.flag[n] then flags = flags + 1
+    end for
+    if mines = 0 or flags <> mines then return
+    for each n in ns
+        if not m.flag[n] and not m.open[n] and m.mine[n] then
+            m.lost()
+            return
+        end if
+    end for
+    for each n in ns
+        if not m.flag[n] and not m.open[n] then m.dig(n)
+    end for
+    m.check()
+end sub
+
 sub mnKey(k as String)
     i = m.cy * m.w + m.cx
     if k = "OK" then
-        if m.flag[i] or m.open[i] then return
+        if m.flag[i] then return
+        if m.open[i] then
+            m.around(i)
+            return
+        end if
         if not m.laid then m.lay(i)
         if m.mine[i] then
-            m.show()
-            m.over = true
-            m.overText = "Phew! You woke a skunk"
+            m.lost()
             return
         end if
         m.dig(i)
-        if m.left = 0 then
-            m.over = true
-            m.overText = "All clear! Every skunk is still asleep"
-        end if
+        m.check()
     else if k = "options" or k = "fastforward" then
         if m.open[i] then return
         m.flag[i] = not m.flag[i]
@@ -237,7 +271,7 @@ end sub
 
 ' ==================== Lights Out ====================
 function loNew() as Object
-    return { title: "Bedtime in the Barn", hint: "OK switches a window and its neighbours; get every cow to sleep", start: loStart, key: loKey, tick: t48Tick, flip: loFlip, paint: loPaint }
+    return { title: "Bedtime in the Barn", start: loStart, key: loKey, tick: t48Tick, flip: loFlip, paint: loPaint }
 end function
 
 sub loStart()
@@ -301,7 +335,7 @@ end sub
 
 ' ==================== Box Pusher (made-up levels: boxes start on their spots and are pulled away) ====================
 function bxNew() as Object
-    return { title: "Horse Power", hint: "Push every bale onto a green spot   ·   OK: undo", start: bxStart, key: bxKey, tick: t48Tick, make: bxMake, paint: bxPaint }
+    return { title: "Horse Power", start: bxStart, key: bxKey, tick: t48Tick, make: bxMake, paint: bxPaint }
 end function
 
 function bxMake(n as Integer) as Object
@@ -459,7 +493,7 @@ end sub
 
 ' ==================== Pairs ====================
 function prNew() as Object
-    return { title: "Barn Pairs", hint: "OK turns a card; find the matching friends", start: prStart, key: prKey, tick: prTick, place: prPlace, turn: prTurn }
+    return { title: "Barn Pairs", start: prStart, key: prKey, tick: prTick, place: prPlace, turn: prTurn }
 end function
 
 sub prStart()
@@ -541,7 +575,7 @@ end sub
 
 ' ==================== Word Guess ====================
 function wgNew() as Object
-    return { title: "Wise Owl Words", hint: "Guess the 5-letter word   ·   Green: right place   ·   Yellow: wrong place", start: wgStart, key: wgKey, tick: t48Tick, place: wgPlace, enter: wgEnter }
+    return { title: "Wise Owl Words", start: wgStart, key: wgKey, tick: t48Tick, place: wgPlace, enter: wgEnter }
 end function
 
 function wgWords() as Object

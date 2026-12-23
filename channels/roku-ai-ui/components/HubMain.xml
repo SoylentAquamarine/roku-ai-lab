@@ -15,6 +15,7 @@
     <script type="text/brightscript" uri="libpkg:/components/games/Puzzle.brs" />
     <script type="text/brightscript" uri="libpkg:/components/games/Arcade.brs" />
     <script type="text/brightscript" uri="libpkg:/components/games/Table.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/games/Cards.brs" />
     <script type="text/brightscript" uri="libpkg:/components/games/HubGames.brs" />
     <children>
         <!-- 10-foot layout inside the title-safe area (96 px sides, 54 px top/bottom):
@@ -103,15 +104,19 @@
         </Group>
         <Group id="game" visible="false">
             <Poster uri="libpkg:/images/farm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
-            <Label id="gTitle" translation="[96,44]" width="700">
-                <Font role="font" uri="font:BoldSystemFontFile" size="52" />
+            <Label id="gTitle" translation="[96,50]" width="1050">
+                <Font role="font" uri="font:BoldSystemFontFile" size="44" />
             </Label>
-            <Label id="gScore" translation="[700,56]" width="1124" horizAlign="right" color="0xF2C94CFF">
+            <Label id="gScore" translation="[1100,56]" width="724" horizAlign="right" color="0xF2C94CFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="36" />
             </Label>
             <Group id="gCanvas" />
-            <Label id="gHint" translation="[96,1000]" width="1728" horizAlign="center" color="0xF3DDB3FF">
-                <Font role="font" uri="font:SystemFontFile" size="26" />
+            <Rectangle color="0x140C08D0" width="1920" height="104" translation="[0,976]" />
+            <Label id="gGoal" translation="[60,982]" width="1800" horizAlign="center" color="0xF2C94CFF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+            </Label>
+            <Label id="gHint" translation="[60,1028]" width="1800" horizAlign="center" color="0xFFFFFFFF">
+                <Font role="font" uri="font:SystemFontFile" size="29" />
             </Label>
             <Group id="gPanel" translation="[410,420]" visible="false">
                 <Rectangle width="1100" height="230" color="0xE8C04AFF" />

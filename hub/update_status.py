@@ -406,21 +406,33 @@ def default_help_menu():
                        + (f"{hub}/setup/" if hub else "http://HUB:8090/setup/") + ". Changes reach the TV within a minute."}
 
 
-GAMES = [("invaders", "Coop Invaders", "Chickens drop eggs, you fire corn"), ("rpg", "Cluck and Dagger", "Adventure for every TV"),
-         ("trivia", "Pecking Order", "Trivia for every TV"), ("chess", "Barnyard Chess", "The hub or another TV"),
-         ("snake", "Duck Parade", "Snake with ducklings"), ("2048", "2048 Eggs", "Roll and join the eggs"),
-         ("blocks", "Egg Crate", "Falling blocks, fill the rows"), ("bricks", "Barn Buster", "A bouncing goat"),
-         ("fly", "When Pigs Fly", "One button"), ("maze", "Corn Maze", "3D, find the barn"),
-         ("echo", "Farmer Says", "Repeat the animals"), ("pairs", "Barn Pairs", "Find the matching friends"),
-         ("mines", "Skunk Patrol", "Don't wake them"), ("boxes", "Horse Power", "Push the hay home"),
-         ("lights", "Bedtime in the Barn", "Every window dark"), ("word", "Wise Owl Words", "Five letters, six tries"),
-         ("four", "Cows and Pigs", "Four in a row"), ("reversi", "Black Sheep", "Reversi with sheep"),
-         ("blackjack", "Foxy 21", "Beat the fox")]
+GAMES = [("invaders", "Coop Invaders", "(Space Shooter)"), ("rpg", "Cluck and Dagger", "(Turn-Based RPG)"),
+         ("trivia", "Pecking Order", "(Trivia)"), ("chess", "Barnyard Chess", "(Chess)"),
+         ("snake", "Duck Parade", "(Snake)"), ("2048", "2048 Eggs", "(Number Merge)"),
+         ("blocks", "Egg Crate", "(Falling Blocks)"), ("bricks", "Barn Buster", "(Brick Breaker)"),
+         ("fly", "When Pigs Fly", "(Flappy Flyer)"), ("maze", "Corn Maze", "(3D Maze)"),
+         ("echo", "Farmer Says", "(Memory Lights)"), ("pairs", "Barn Pairs", "(Memory Match)"),
+         ("mines", "Skunk Patrol", "(Minesweeper)"), ("boxes", "Horse Power", "(Sokoban)"),
+         ("lights", "Bedtime in the Barn", "(Light Switch Puzzle)"), ("word", "Wise Owl Words", "(Word Guess)"),
+         ("four", "Cows and Pigs", "(Four in a Row)"), ("reversi", "Black Sheep", "(Reversi)"),
+         ]
+CARD_GAMES = [("goats", "Crazy Goats", "(Crazy Eights)"), ("solitaire", "Haystack Solitaire", "(Klondike)"),
+              ("poker", "Barn Poker", "(Video Poker)"), ("blackjack", "Foxy 21", "(Blackjack)"),
+              ("highlow", "High Hen, Low Hen", "(Higher or Lower)")]
 
 
 def games_menu():
     """The Games page (button id menu:games) unless config.json defines its own."""
-    return {"title": "Games", "buttons": [{"id": f"game:{i}", "label": n, "detail": d} for i, n, d in GAMES]}
+    tile = lambda g: {"id": f"game:{g[0]}", "label": g[1], "detail": g[2]}
+    return {"title": "Games", "buttons": [{"id": "menu:cards", "label": "Cards", "detail": "Five card games"}] + [tile(g) for g in GAMES]}
+
+
+def cards_menu():
+    """The Cards page (button id menu:cards): the card games and one choice of deck for all of them."""
+    import game_cards
+    deck = {d[0]: d[1] for d in game_cards.DECKS}[game_cards.chosen_deck()]
+    return {"title": "Cards", "buttons": [{"id": f"game:{i}", "label": n, "detail": d} for i, n, d in CARD_GAMES]
+            + [{"id": "game:decks", "label": "Choose the deck", "detail": f"Now: {deck}"}]}
 
 
 def help_page(now):
@@ -515,6 +527,7 @@ def main():
         "message": read_state("message", ""),
         "last_action": read_state("last_action", ""),
         "bookmarks": CFG.get("bookmarks", []),
+        "deck": __import__("game_cards").chosen_deck(),
         "debug": bool(CFG.get("debug", False)),   # TVs send a log line per step to /api/tvlog
     }
     base["controls"] = controls(base["theme"])
@@ -529,6 +542,7 @@ def main():
     menus = dict(CFG.get("menus", {}))
     menus.setdefault("help", default_help_menu())
     menus.setdefault("games", games_menu())
+    menus.setdefault("cards", cards_menu())
     for name, menu in dev_menus.items():
         menus.setdefault(name, menu)
     import ai_services   # paid AI subscriptions (menu:ai-services), one JSON file per service

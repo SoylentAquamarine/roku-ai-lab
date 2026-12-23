@@ -31,6 +31,7 @@ Copy-Item "$src\*.py", "$src\ups\*.py", "$src\browser\*.py" (Join-Path $HubBase 
 Copy-Item "$src\actions\*.py" (Join-Path $HubBase 'actions') -Force
 Copy-Item "$src\web\setup\*" (Join-Path $HubBase 'www\setup') -Force
 Copy-Item "$src\web\play\*" (Join-Path $HubBase 'www\play') -Force
+Copy-Item "$src\web\cards" (Join-Path $HubBase 'www') -Recurse -Force
 # The TV screens: packaged as a component library that the Roku AI Hub app downloads from the hub
 & $py "$src\build_lib.py" "$src\..\channels\roku-ai-ui" (Join-Path $HubBase 'www\roku') "$src\..\channels\roku-ai-shell"
 $cfg = Join-Path $HubBase 'config.json'

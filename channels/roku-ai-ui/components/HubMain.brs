@@ -11,6 +11,7 @@ sub init()
     m.keys = m.top.findNode("keyCatcher")
     m.focusTimer = m.top.findNode("focusTimer")
     m.focusTimer.observeField("fire", "refocusButtons")
+    m.deck = "barnyard"   ' the deck every card game uses (chosen under Games > Cards, kept on the hub)
     m.debug = false       ' turned on from the hub's setup page (config "debug"); sends a log line per step
     m.dbgTasks = []
     m.theme = "day"
@@ -103,6 +104,7 @@ sub render(d as Object)
     end if
     if d.bookmarks <> invalid then m.bookmarks = d.bookmarks
     m.debug = (d.debug = true)
+    if s(d.deck) <> "" then m.deck = s(d.deck)
     setText("message", firstLine(s(d.message)))
     setText("lastAction", s(d.last_action))
     layout(d.cards, d.buttons, d.controls)
@@ -276,7 +278,14 @@ sub drawTiles(tiles as Object, avail as Integer)
         lbl = cell.createChild("Label")
         lbl.width = w - 64 : lbl.color = t.text
         lbl.font = font("font:BoldSystemFontFile", 34)
-        if tile.detail = "" or h < 140 then
+        if tile.detail <> "" and h < 140 and Len(tile.detail) < 26 then
+            ' a short tile: name and detail on one line each
+            lbl.font = font("font:BoldSystemFontFile", 27)
+            lbl.translation = [24, Int(h / 2) - 38] : lbl.width = w - 40
+            det = cell.createChild("Label")
+            det.translation = [24, Int(h / 2) + 4] : det.width = w - 40
+            det.text = tile.detail : det.color = t.soft : det.font = font("font:SystemFontFile", 24)
+        else if tile.detail = "" or h < 140 then
             lbl.translation = [32, 0] : lbl.height = h : lbl.vertAlign = "center"
             lbl.wrap = true : lbl.maxLines = 2
         else

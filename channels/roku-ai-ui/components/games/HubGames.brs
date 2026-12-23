@@ -6,7 +6,7 @@
 ' View from the hub: { title, status, scene, log, players: [{name, detail, hp, max, turn, you}], foes: [{name, hp, max}],
 '   choices: [{id, label}], key: changes when the choices are new, wait: "" or who we're waiting for, seconds }
 function stNew(id as String, title as String) as Object
-    return { title: title, hint: "Arrows pick, OK chooses", online: true, id: id, start: stStart, key: stKey, tick: stTick, data: stData, choose: stChoose, side: stSide, focus: stFocus }
+    return { title: title, online: true, id: id, start: stStart, key: stKey, tick: stTick, data: stData, choose: stChoose, side: stSide, focus: stFocus }
 end function
 
 sub stStart()
@@ -129,7 +129,7 @@ end sub
 ' View: { board: 64 letters (a8 first, "." empty, capitals white), you: "w"/"b"/"", moves: ["e2e4", ...] when it's
 '   your turn, last: "e7e5", status, choices, key }
 function chNew() as Object
-    return { title: "Barnyard Chess", hint: "OK picks a piece, OK again puts it down", online: true, start: chStart, key: chKey, tick: stTick, data: chData, paint: chPaint, square: chSquare, fresh: chFresh }
+    return { title: "Barnyard Chess", online: true, start: chStart, key: chKey, tick: stTick, data: chData, paint: chPaint, square: chSquare, fresh: chFresh }
 end function
 
 sub chStart()
