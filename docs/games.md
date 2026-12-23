@@ -222,7 +222,7 @@ the same time. If the maker leaves, the next player becomes the host.
 
 The real Doom engine, with free levels and our own barnyard pictures and voices: **[its own page](doom.md)**.
 
-[![Barnyard Doom](images/games/doom-farmer.jpg)](doom.md)
+[![Barnyard Doom](images/games/doom-farmer.jpg)](doom.html)
 
 ## Sound
 
