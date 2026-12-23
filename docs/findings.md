@@ -76,3 +76,36 @@ Format: **date | device and Roku OS | what we tried | what happened**
 **2026-12-20 21:30 | Batocera 43 (PCSX2) and hub on Arch Linux | Swap controllers button (docs/batocera-controllers.md)**
 - With a USB pad and a Bluetooth pad, Batocera gave player 1 to the pad found first (the USB one); PCSX2 binds Pad1 to `SDL-0`, so the PS2 game ignored the Bluetooth pad while menus worked. Fixed by setting `INPUT P1`/`P2` NAME and GUID in es_settings.cfg with the menu stopped; the next launch passed the Bluetooth pad as `-p1guid` and the game took it. Tested.
 - `hub/batocera/swap-controllers` swaps P1/P2 and restarts the menu; the hub action runs it over SSH. Tested: refusing while a game runs (TV message). A full swap pressed from the TV is untested.
+
+**2026-12-23 | hub code, no device | Light buttons control Roku Smart Home bulbs (hub/roku_lights.py)**
+- All on, all off, dim, sunrise, go to bed and one page per light, through the unofficial `roku-smarthome` client. Tested against a fake service only. **Real bulbs and signing in on the TV: untested.**
+- The TV debug log used to record text typed into the web browser. It now logs "(text not logged)".
+
+**2026-12-23 | brs-node 2.7.3 (BrightScript simulator) and the hub's Python | Games (docs/games.md)**
+- All 19 games opened, took remote keys and drew correctly in the simulator, including the adventure with two simulated TVs in one party. **Untested on a real Roku** when this was written, so speed on a TV is unknown (the 3D maze is the heaviest).
+- Chess rules: legal moves, check and resulting positions matched python-chess on 17,755 random positions. Tested.
+- Adventure balance: 400 simulated games per party size; a sensible player wins about 60% alone, about 80% in a party. Tested.
+- qwen2.5:3b on the hub laptop writes about 8 tokens a second, plus about 5 s to load. Too slow to wait for, so the rules run in plain Python and the AI's description appears a few seconds later.
+- The simulator doesn't know `font:BoldSystemFontFile`; the test copy used a font file instead.
+- Web browser pointer: one tap used to jump about 95 px (13 px at once, then a step every 50 ms while the tap lasted). Now a tap is 8 px, holding glides after 0.25 s, and the pointer snaps to the middle of a nearby link or button. The snapping was tested in Chromium; **untested on the TV**.
+
+**2026-12-23 | hub on Arch Linux | Finding a device by name**
+- The hub has no mDNS service running, so `batocera.local` didn't resolve. `hubutil.lookup_local()` asks the network itself (one multicast DNS question) and got the address in 0.03 s. Swap controllers uses it, so a new address no longer breaks the button. Tested: the lookup and the SSH login; a full swap from the TV is untested.
+
+**2026-12-23 12:55 | Philips Roku TV, Roku OS 16.0.4 | First games on a real TV**
+- Coop Invaders, Cluck and Dagger, Pecking Order, Duck Parade, 2048 Eggs and Egg Crate opened on the TV from the hub's library, no sideload. Tested by the owner.
+- Barnyard Chess froze the app. Likely cause: `if node.color <> "0x..."`. A real Roku gives a node's colour back as a number and stops on the comparison; the simulator gives back text, so it passed there. Fixed by keeping the colours in an array. **Never compare a node's colour with a string.**
+
+**2026-12-23 13:45 | Philips Roku TV, Roku OS 16.0.4 | Video from the hub as single pictures (Doom)**
+- Three posters taking turns, each loading the next 640 x 400 JPEG (about 50 KB) from the hub: **48 to 58 pictures a second** on the TV over about five minutes of play, none failed. Tested by the owner. Key presses ride along in the picture's address, so no extra requests are needed.
+- The TV keeps pictures by address: addresses must never repeat, or an old picture comes back (seen in the simulator).
+- BrightScript on this TV: 20,000 four-byte reads from a byte array in 40 ms, 100,000 simple sums in 26 ms. A Doom converted to BrightScript (wasm2brs) does millions of such steps per picture, so it would need seconds per picture. That is an estimate from these two numbers; the converted Doom itself was not run.
+
+**2026-12-23 14:25 | Philips Roku TV, Roku OS 16.0.4 | Doom's stuck buttons**
+- On the TV, Doom opened its menu by itself and Left / Right sidestepped instead of turning (reported by the owner; it wasn't seen in the simulator). Cause: `barn_doom.c` compared millisecond clocks as signed 32-bit numbers with 0 as "never tapped". The hub had been up 75 days, so its clock was past that range and every button counted as tapped. A computer that's just been started doesn't show it. Fixed; not yet confirmed on the TV.
+- The menu's skull left trails on the TV. Not reproduced afterwards; the episode is now chosen in the TV app, so that menu no longer appears.
+
+**2026-12-23 14:25 | Roku's documentation and forums | Sounds and two buttons at once**
+- [SoundEffect](https://developer.roku.com/dev/docs/soundeffect): WAV (PCM) from the app or a server, four at a time; one that hasn't finished downloading stays silent. Used for all game sounds. Untested on the TV; the simulator doesn't play them.
+- Forum posts disagree on whether a Roku remote can report two buttons held together. Doom's sidestep works both ways (hold Replay, or << >> alone), and with `"debug": true` the TV log notes when two buttons arrive at once.
+- In night mode the menu showed through the games: a group's opacity applies to each thing in it. Fixed with a black sheet behind (tested in the simulator).
