@@ -25,39 +25,44 @@ THEMES = {
                   "the farmer's kitchen, terrifying at eye level", "a duck pond wrapped in fog", "a scarecrow's lonely hill",
                   "a tractor shed smelling of oil", "a root cellar full of pumpkins", "a hollow log lined with feathers",
                   "a windmill that turns without wind"],
-        "foes": [("Barn rat", 7, 3), ("Grumpy goose", 11, 4), ("Weasel", 13, 5), ("Raccoon bandit", 12, 6), ("Scarecrow", 20, 6)],
-        "boss": ("The Fox King", 46, 8)},
+        "foes": [("Barn rat", 7, 3, "foe-rat"), ("Rude rooster", 11, 4, "hen-3"), ("Killer bee", 10, 5, "foe-bee"), ("Wolf", 14, 6, "foe-wolf"),
+                 ("Angry yak", 20, 6, "foe-yak")],
+        "boss": ("The Fox King", 46, 8, "farm-3")},
     "dungeon": {
         "label": "The Sunken Crypt", "style": "classic dungeon fantasy",
         "rooms": ["a flooded hall of cracked pillars", "a library where the books whisper", "a bridge over a glowing chasm",
                   "a forge that is still warm", "a chamber of mirrors", "a garden of pale mushrooms", "a guard room full of old bones",
                   "a chapel lit by blue candles", "a spiral stair slick with moss", "a wine cellar with one missing barrel"],
-        "foes": [("Cave rat", 7, 3), ("Skeleton", 11, 4), ("Ghoul", 14, 5), ("Stone imp", 10, 6), ("Bog troll", 20, 6)],
-        "boss": ("The Drowned King", 46, 8)},
+        "foes": [("Crypt bat", 7, 3, "foe-bat"), ("Skeleton", 11, 4, "foe-skeleton"), ("Ghoul", 14, 5, "foe-ghoul"), ("Iron imp", 10, 6, "foe-imp"),
+                 ("Bog troll", 20, 6, "foe-troll")],
+        "boss": ("The Drowned King", 46, 8, "foe-lich")},
     "space": {
         "label": "Derelict Station Nine", "style": "tense, funny science fiction on an abandoned space station",
         "rooms": ["a cargo bay with drifting crates", "a hydroponics deck gone wild", "a med bay with one flickering light",
                   "a corridor missing its gravity", "a mess hall set for a dinner nobody ate", "a reactor catwalk",
                   "a crew quarters covered in warnings", "an observation dome full of stars", "a server room that hums a tune",
                   "an airlock with a dent on the inside"],
-        "foes": [("Cleaning bot", 8, 3), ("Slime crewman", 11, 4), ("Security drone", 13, 5), ("Void leech", 10, 6), ("Rogue exosuit", 20, 6)],
-        "boss": ("The Station Mind", 46, 8)},
+        "foes": [("Repair drone", 8, 3, "foe-orb"), ("Slime crewman", 11, 4, "foe-blob"), ("Security bot", 13, 5, "foe-golem"), ("Void leech", 10, 6, "foe-leech"),
+                 ("Rogue exosuit", 20, 6, "foe-iron")],
+        "boss": ("The Station Mind", 46, 8, "foe-crystal")},
     "manor": {
         "label": "Blackthorn Manor", "style": "spooky haunted house with dry humour",
         "rooms": ["a ballroom where the music won't stop", "a nursery with a rocking horse in motion", "a kitchen with knives in rows",
                   "a greenhouse of black roses", "a study with a portrait that blinks", "an attic of covered furniture",
                   "a hallway longer than the house", "a bathroom with a full, cold tub", "a trophy room with one empty plaque",
                   "a cellar with fresh footprints"],
-        "foes": [("Biting book", 7, 3), ("Restless butler", 11, 4), ("Moth swarm", 12, 5), ("Weeping maid", 10, 6), ("Suit of armor", 20, 6)],
-        "boss": ("Lady Blackthorn", 46, 8)},
+        "foes": [("Flying skull", 7, 3, "foe-skull"), ("Restless butler", 11, 4, "foe-ghost"), ("Ghost moth", 12, 5, "foe-moth"), ("Weeping maid", 10, 6, "foe-maid"),
+                 ("Suit of armor", 20, 6, "foe-armor")],
+        "boss": ("Lady Blackthorn", 46, 8, "foe-vampire")},
     "network": {
         "label": "Inside the Network", "style": "a comic quest inside a home computer network, with packets, routers and firewalls as places",
         "rooms": ["the Router Gate, where packets queue for miles", "a cavern of tangled cables", "the Cache, piled with old cookies",
                   "a firewall that is really on fire", "the Printer's lair, smelling of toner", "a cloud that is just fog",
                   "the Recycle Bin, deeper than it looks", "a port with ships numbered up to 65535", "the Buffer, where everything waits",
                   "a DNS office with a very long ledger"],
-        "foes": [("Pop-up", 7, 3), ("Cookie golem", 11, 4), ("Spam horde", 14, 5), ("Trojan pony", 10, 6), ("Zip bomb", 20, 6)],
-        "boss": ("The Blue Screen", 46, 8)},
+        "foes": [("Pop-up", 7, 3, "foe-wisp"), ("Bug", 11, 4, "foe-bug"), ("Worm", 10, 5, "foe-worm"), ("Spam golem", 14, 6, "foe-spam"),
+                 ("Zip bomb", 20, 6, "foe-bomb")],
+        "boss": ("The Blue Screen", 46, 8, "foe-blue")},
 }
 
 
@@ -91,14 +96,14 @@ class Storyteller:
                 prompt, done = self.q.get()
             try:
                 body = {"model": self.model, "prompt": prompt, "stream": False, "keep_alive": "10m",
-                        "options": {"num_predict": 75, "temperature": 0.9, "stop": ["\n\n"]}}
+                        "options": {"num_predict": 65, "temperature": 0.9, "stop": ["\n\n"]}}
                 req = urllib.request.Request(self.url + "/api/generate", data=json.dumps(body).encode(),
                                              headers={"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=60) as r:
                     text = " ".join(json.load(r).get("response", "").split()).strip('"')
                 cut = max(text.rfind("."), text.rfind("!"), text.rfind("?"))
                 if cut > 30:
-                    done(text[:cut + 1][:420])
+                    done(text[:cut + 1][:320])
             except Exception:
                 pass
 
@@ -254,14 +259,14 @@ class Adventure:
         place = self.places[self.room % len(self.places)]
         up, foes = self.heroes(), []
         if kind == "boss":
-            n, hp, dmg = t["boss"]
+            n, hp, dmg, pic = t["boss"]
             size = max(1, len(up))
-            foes = [{"name": n, "hp": 0, "max": round(hp * (0.1 + 0.9 * size)), "dmg": dmg + 2 * (size - 1), "boss": True}]
+            foes = [{"name": n, "hp": 0, "max": round(hp * (0.1 + 0.9 * size)), "dmg": dmg + 2 * (size - 1), "boss": True, "pic": pic}]
         elif kind == "fight":
             for _ in range(min(3, max(1, len(up) + random.choice([-1, 0, 0, 1])))):
-                n, hp, dmg = t["foes"][min(len(t["foes"]) - 1, random.randint(0, 1 + self.room // 2))]
+                n, hp, dmg, pic = t["foes"][min(len(t["foes"]) - 1, random.randint(0, 1 + self.room // 2))]
                 extra = max(0, len(up) - 1)          # a bigger party meets tougher enemies
-                foes.append({"name": n, "hp": 0, "max": round((hp + self.room) * (1 + 0.15 * extra)), "dmg": dmg + self.room // 4 + 2 * extra})
+                foes.append({"name": n, "hp": 0, "max": round((hp + self.room) * (1 + 0.15 * extra)), "dmg": dmg + self.room // 4 + 2 * extra, "pic": pic})
         if foes:
             names = {}
             for f in foes:
@@ -545,7 +550,7 @@ class Adventure:
             people.append({"name": p["name"], "pic": c["pic"] if c else "", "you": k == pid, "turn": k == self.turn, "hp": p["hp"], "max": p["max"],
                            "detail": "away" if not self.here(k) else "choosing" if not c else
                            f"{c['label']} {p['hp']}/{p['max']}" if p["hp"] > 0 else "down"})
-        return {"title": self.title, "status": status, "scene": scene, "log": "\n".join(self.log), "wait": wait, "seconds": 0,
+        return {"title": self.title, "status": status, "room": "room-" + self.theme if self.theme else "", "scene": scene, "log": "\n".join(self.log), "wait": wait, "seconds": 0,
                 "key": self.key(pid), "choices": [{"id": i, "label": l} for i, l in choices], "players": people,
-                "foes": [{"name": f["name"], "detail": f"{f['hp']}/{f['max']}", "pic": "", "hp": f["hp"], "max": f["max"], "you": False, "turn": False}
+                "foes": [{"name": f["name"], "detail": f"{f['hp']}/{f['max']}", "pic": f["pic"], "boss": bool(f.get("boss")), "hp": f["hp"], "max": f["max"], "you": False, "turn": False}
                          for f in self.foes] if self.phase == "fight" else []}

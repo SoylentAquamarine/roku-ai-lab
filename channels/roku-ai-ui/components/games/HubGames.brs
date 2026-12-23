@@ -6,13 +6,16 @@
 ' View from the hub: { title, status, scene, log, players: [{name, detail, hp, max, turn, you}], foes: [{name, hp, max}],
 '   choices: [{id, label}], key: changes when the choices are new, wait: "" or who we're waiting for, seconds }
 function stNew(id as String, title as String) as Object
-    return { title: title, online: true, id: id, start: stStart, key: stKey, tick: stTick, data: stData, choose: stChoose, side: stSide, focus: stFocus }
+    return { title: title, online: true, id: id, start: stStart, key: stKey, tick: stTick, data: stData, choose: stChoose, side: stSide, focus: stFocus, stage: stStage }
 end function
 
 sub stStart()
     gTile(m.canvas, 96, 176, 1130, 548, "0x33402AF0")
     m.scene = gText(m.canvas, 130, 196, 1062, 330, "Connecting to the hub...", 34, "0xFFFFFFFF", "left")
     m.scene.wrap = true : m.scene.vertAlign = "top" : m.scene.maxLines = 7
+    m.room = m.canvas.createChild("Group")
+    m.room.translation = [130, 190]
+    m.roomName = "" : m.roomPic = ""
     gRect(m.canvas, 130, 540, 1062, 2, "0x7A5433FF")
     m.log = gText(m.canvas, 130, 552, 1062, 164, "", 26, "0xF3DDB3FF", "left")
     m.log.wrap = true : m.log.vertAlign = "top" : m.log.maxLines = 4
@@ -26,6 +29,44 @@ sub stStart()
     m.sent = false
     m.speed = 1.0
     m.ask = { cmd: "join", args: {} }
+end sub
+
+' The adventure's room: a strip of wall and floor with the heroes on the left and the monsters on the right. The text
+' moves down to make room for it.
+sub stStage(d as Object)
+    room = ""
+    if d.room <> invalid then room = d.room
+    if room <> m.roomName then
+        m.roomName = room
+        m.scene.translation = [130, 196] : m.scene.height = 330 : m.scene.font.size = 34 : m.scene.maxLines = 7
+        if room <> "" then
+            m.scene.translation = [130, 346] : m.scene.height = 190 : m.scene.font.size = 27 : m.scene.maxLines = 6
+        end if
+    end if
+    pic = room + FormatJson(d.players) + FormatJson(d.foes)
+    if pic = m.roomPic then return
+    m.roomPic = pic
+    m.room.removeChildrenIndex(m.room.getChildCount(), 0)
+    if room = "" then return
+    p = m.room.createChild("Poster")
+    p.uri = "libpkg:/images/" + room + ".jpg"
+    p.width = 1062 : p.height = 150
+    x = 30
+    for each h in d.players
+        if h.pic <> "" then
+            n = gPic(m.room, x, 40, 104, 104, h.pic, "0xFFFFFFFF")
+            if h.hp <= 0 then n.opacity = 0.35
+            x = x + 116
+        end if
+    end for
+    x = 1032
+    for each f in d.foes
+        w = 104
+        if f.boss = true then w = 146
+        x = x - w
+        gPic(m.room, x, 146 - w, w, w, f.pic, "0xFFFFFFFF")
+        x = x - 16
+    end for
 end sub
 
 sub stTick()
@@ -44,6 +85,7 @@ sub stData(d as Object)
     m.scene.text = d.scene
     m.log.text = d.log
     m.wait.text = d.wait
+    m.stage(d)
     m.side(d)
     if d.key <> m.shownKey then
         m.shownKey = d.key

@@ -65,5 +65,8 @@ the same time. If the maker leaves, the next player becomes the host.
 
 - **Classic deck:** Byron Knoll's vector playing cards, public domain, from
   [notpeter/Vector-Playing-Cards](https://github.com/notpeter/Vector-Playing-Cards) (commit `861b338`). The back is ours.
+- **Monsters and rooms in the adventure:** tiles from Dungeon Crawl Stone Soup, CC0, from
+  [crawl/tiles](https://github.com/crawl/tiles) (commit `a6ea165`), made bigger by `tools/make_rpg_images.py`. Tiles on
+  that project's unknown-licence list aren't used.
 - **Trivia questions:** [Open Trivia Database](https://opentdb.com/), CC BY-SA 4.0.
 - Letters and chess pieces are drawn with the free DejaVu fonts.
