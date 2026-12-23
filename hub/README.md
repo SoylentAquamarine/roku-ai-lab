@@ -103,7 +103,7 @@ needs internet access.)
 ## Swap game controllers (Batocera)
 
 Button id `swap-controllers` swaps player 1 and player 2 on a Batocera game box over SSH and restarts its menu; it
-refuses while a game is running. Needs `"batocera": {"host": "root@BATOCERA_IP"}`, an SSH key, and
+refuses while a game is running. Needs `"batocera": {"host": "root@batocera.local"}`, an SSH key, and
 `batocera/swap-controllers` copied to the box. Full steps: [docs/batocera-controllers.md](../docs/batocera-controllers.md).
 ## Local AI (Ollama)
 

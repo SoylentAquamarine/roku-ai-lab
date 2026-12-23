@@ -26,7 +26,7 @@ Install:
 1. Copy `hub/batocera/swap-controllers` to the box as `/userdata/system/bin/swap-controllers` and `chmod +x` it.
    (`/userdata` survives Batocera updates.)
 2. Let the hub log in: add the hub user's public key to `/userdata/system/.ssh/authorized_keys` on the box.
-3. In the hub's `config.json`: `"batocera": {"host": "root@BATOCERA_IP"}`.
+3. In the hub's `config.json`: `"batocera": {"host": "root@batocera.local"}`.
 4. Add a button with id `swap-controllers`. To show who is player 1 on the button, use the state file the action
    writes (the first word of player 1's pad name, lowercased):
 
