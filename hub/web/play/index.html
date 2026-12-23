@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play  ·  Roku AI Hub</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#241c33;color:#fff;font:17px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:4px 0 12px}
+button,input{font:inherit;color:#fff;background:#7a5433;border:0;border-radius:12px;padding:14px;width:100%;margin:5px 0;text-align:left}
+input{background:#1c2a3a}button:active{background:#3fb950}button.back{background:none;color:#9ad0ff;width:auto;padding:6px 0}
+#status{color:#f2c94c}#scene{white-space:pre-line;background:#33402a;border-radius:12px;padding:14px;margin:10px 0}
+#log{white-space:pre-line;color:#9ad0ff}#wait{white-space:pre-line;color:#9ad0ff;text-align:center;padding:10px}
+.who{display:flex;justify-content:space-between;background:#4a3524;border-radius:10px;padding:8px 12px;margin:4px 0}
+.who.turn{background:#a83a30}.foe{border-left:5px solid #f85149}
+#board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;margin:10px 0}
+#board div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:min(9vw,54px);line-height:1;background:#b98a52;user-select:none}
+#board .d{background:#6b4a2f}#board .m{background:#3f9a5a}#board .s{background:#c9a227}#board .l{background:#8a7a35}
+#board .w{color:#fff}#board .b{color:#0b0f14}
+</style></head><body><main id="app"></main>
+<script>
+const $ = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const app = document.getElementById("app"), GAMES = { rpg: "Cluck and Dagger", trivia: "Pecking Order", chess: "Barnyard Chess" };
+let mem = {}; try { mem = JSON.parse(localStorage.getItem("play") || "{}"); } catch (e) {}
+const me = mem.id || "phone-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+let nick = mem.nick || "", game = "", view = null, from = "", timer = 0, drawn = "";
+const save = () => { try { localStorage.setItem("play", JSON.stringify({ id: me, nick })); } catch (e) {} };
+
+async function send(cmd, more = {}) {
+  const g = game;
+  try {
+    const r = await fetch(`/api/games/${g}/${cmd}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player: me, name: nick || "Phone", ...more }) });
+    const d = await r.json();
+    if (g === game && cmd !== "leave") { view = d; draw(); }
+  } catch (e) { if (g === game && view) { view.status = "The hub isn't answering"; draw(); } }
+}
+function menu() {
+  if (game) send("leave");
+  clearInterval(timer); game = ""; view = null; drawn = "";
+  const name = $("input", { value: nick, placeholder: "Your name", maxLength: 16 });
+  app.replaceChildren($("h1", { textContent: "Play with the TV" }), name,
+    ...Object.entries(GAMES).map(([id, t]) => $("button", { textContent: t, onclick: () => {
+      nick = name.value.trim(); save(); game = id; from = ""; send("join"); timer = setInterval(() => send("view"), 1200); } })));
+}
+const act = (choice) => send("act", { choice, key: view.key });
+function draw() {
+  const now = JSON.stringify(view) + from;
+  if (now === drawn) return;
+  drawn = now;
+  const v = view, out = [$("button", { className: "back", textContent: "‹ Leave", onclick: menu }), $("h1", { textContent: v.title || GAMES[game] }),
+    $("div", { id: "status", textContent: v.status + (v.seconds ? `  ·  ${v.seconds} s` : "") })];
+  if (v.board) out.push(board(v));
+  if (v.scene) out.push($("div", { id: "scene", textContent: v.scene }));
+  if (v.log) out.push($("div", { id: "log", textContent: v.log }));
+  if (v.wait) out.push($("div", { id: "wait", textContent: v.wait }));
+  for (const c of v.choices || []) out.push($("button", { textContent: c.label, onclick: () => act(c.id) }));
+  for (const [list, cls] of [[v.foes || [], "who foe"], [v.players || [], "who"]])
+    for (const p of list) out.push($("div", { className: cls + (p.turn ? " turn" : "") }, $("span", { textContent: p.name + (p.you ? " (you)" : "") }), $("span", { textContent: p.detail })));
+  app.replaceChildren(...out);
+}
+function board(v) {
+  const b = $("div", { id: "board" }), G = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  for (let i = 0; i < 64; i++) {
+    const k = v.you === "b" ? 63 - i : i, sq = "abcdefgh"[k % 8] + (8 - (k >> 3)), p = v.board[k];
+    let c = (k % 8 + (k >> 3)) % 2 ? "d" : "";
+    if (v.last && (v.last.startsWith(sq) || v.last.slice(2, 4) === sq)) c = "l";
+    if (from && v.moves.includes(from + sq)) c = "m";
+    if (sq === from) c = "s";
+    b.append($("div", { className: `${c} ${p < "a" ? "w" : "b"}`, textContent: p === "." ? "" : G[p.toLowerCase()] + "\uFE0E", onclick: () => {
+      if (from && v.moves.includes(from + sq)) { const mv = from + sq; from = ""; act(mv); }
+      else { from = v.moves.some((m) => m.startsWith(sq)) ? sq : ""; draw(); } } }));
+  }
+  return b;
+}
+addEventListener("pagehide", () => { if (game) navigator.sendBeacon(`/api/games/${game}/leave`, JSON.stringify({ player: me })); });
+menu();
+</script></body></html>

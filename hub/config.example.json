@@ -9,6 +9,7 @@
   "buttons": [
     { "id": "browser:", "label": "Web browser" },
     { "id": "menu:status", "label": "Home network" },
+    { "id": "menu:games", "label": "Games", "detail": "Play with the remote" },
     { "id": "menu:lights", "label": "Lights" },
     { "id": "day-mode", "label": "Day mode" },
     { "id": "night-mode", "label": "Night mode" },

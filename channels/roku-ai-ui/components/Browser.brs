@@ -1,5 +1,6 @@
 ' Remote web browser. The hub runs a headless Chromium; this shows its screenshots full screen.
-' Remote: arrows move the cursor (hold to speed up), OK clicks, << >> scroll, Instant Replay goes back a page,
+' Remote: a tap of an arrow nudges the pointer, holding moves it faster and faster; when it stops near a link or
+' button it snaps to its middle. OK clicks, << >> scroll, Instant Replay goes back a page,
 ' * opens the menu (bookmarks, type text, open address, reload), Back leaves the browser.
 ' Hub API: GET /api/browser/state, GET /browser/frame.jpg?v=<version>, POST /api/browser/<cmd> with JSON.
 
@@ -21,6 +22,9 @@ sub initBrowser()
     m.bPoll.observeField("fire", "pollBrowser")
     m.bMove = m.top.findNode("bMoveTimer")
     m.bMove.observeField("fire", "moveCursor")
+    m.bAim = m.top.findNode("bAimTimer")
+    m.bAim.observeField("fire", "askAim")
+    m.snapX = -1 : m.snapY = -1      ' the last place the pointer snapped to
     m.cx = 960 : m.cy = 540
     m.held = "" : m.heldTicks = 0
     m.bVersion = -1
@@ -48,6 +52,7 @@ sub stopBrowser()
     m.mode = "dashboard"
     m.bPoll.control = "stop"
     m.bMove.control = "stop"
+    m.bAim.control = "stop"
     m.held = ""
     m.bGroup.visible = false
     m.bMenu.visible = false
@@ -141,8 +146,10 @@ sub moveCursor()
     if m.held = "" then return
     m.heldTicks = m.heldTicks + 1
     t = m.heldTicks
-    if t > 20 then t = 20
-    stp = 10 + t * 3          ' speeds up the longer the button is held
+    if t > 1 and t < 6 then return       ' a tap is one small step; keep holding to glide
+    if t > 26 then t = 26
+    stp = 8
+    if t > 1 then stp = 4 + (t - 5) * 3  ' speeds up the longer the button is held
     if m.held = "left" then m.cx = m.cx - stp
     if m.held = "right" then m.cx = m.cx + stp
     if m.held = "up" then m.cy = m.cy - stp
@@ -168,6 +175,37 @@ sub moveCursor()
     placeCursor()
 end sub
 
+' ---------- aim help: ask the hub for the link or button near the pointer and snap to its middle ----------
+
+sub askAim()
+    if m.mode <> "browser" or m.held <> "" then return
+    m.aimX = m.cx : m.aimY = m.cy
+    m.aimTask = newNode("HubHttpTask")
+    m.aimTask.method = "POST"
+    m.aimTask.url = m.top.server + "/api/browser/aim"
+    m.aimTask.body = FormatJson({ x: pageX(), y: pageY(), reach: 24 })
+    m.aimTask.observeField("result", "onAim")
+    m.aimTask.control = "run"
+end sub
+
+sub onAim()
+    r = m.aimTask.result
+    if r = invalid or not r.ok or r.data.aim = invalid then return
+    ' the pointer moved on while we were asking
+    if m.mode <> "browser" or m.held <> "" or m.cx <> m.aimX or m.cy <> m.aimY then return
+    a = r.data.aim
+    if a.x = invalid then
+        m.snapX = -1
+        return
+    end if
+    x = a.x * 1920.0 / m.bW : y = a.y * 1080.0 / m.bH
+    ' nudged off the same thing on purpose: leave the pointer where it was put
+    if Abs(x - m.snapX) < 3 and Abs(y - m.snapY) < 3 then return
+    m.snapX = x : m.snapY = y
+    m.cx = x : m.cy = y
+    placeCursor()
+end sub
+
 function browserKey(key as String, press as Boolean) as Boolean
     if press then dbg("browser key " + key + "  cursor " + Int(m.cx).ToStr() + "," + Int(m.cy).ToStr() + "  menu open: " + yesNo(m.bMenu.visible))
     if m.bMenu.visible then
@@ -178,11 +216,13 @@ function browserKey(key as String, press as Boolean) as Boolean
     if key = "up" or key = "down" or key = "left" or key = "right" then
         if press then
             m.held = key : m.heldTicks = 0
+            m.bAim.control = "stop"
             moveCursor()
             m.bMove.control = "start"
         else if m.held = key then
             m.held = ""
             m.bMove.control = "stop"
+            m.bAim.control = "start"     ' stopped: is there a link or button here?
         end if
         return true
     end if

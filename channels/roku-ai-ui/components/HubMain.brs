@@ -46,6 +46,7 @@ sub init()
     m.current = ""
     m.bookmarks = []
     initBrowser()
+    initGames()
     applyTheme()
     updateClock()
     setText("title", "Roku AI Hub")
@@ -474,6 +475,10 @@ sub onButton()
         m.top.requestSetup = true
         return
     end if
+    if Left(id, 5) = "game:" then
+        startGame(Mid(id, 6))
+        return
+    end if
     if Left(id, 8) = "browser:" then
         startBrowser(Mid(id, 9))
         return
@@ -719,6 +724,7 @@ end function
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if m.mode = "browser" then return browserKey(key, press)
+    if m.mode = "game" then return gameKey(key, press)
     if m.mode = "dashboard" then
         if not press then return false
         if key = "back" then return closeMenu()

@@ -58,7 +58,8 @@ def build(ui, out, shell=None):
     if shell:
         app = [(os.path.relpath(f, shell).replace("\\", "/"), read(f)) for f in walk(shell)]
         # built-in copy of the screens: same files, with libpkg:/ paths pointing into the app's own package
-        app += [(n, d.replace(b"libpkg:/", b"pkg:/")) for n, d in entries if n.startswith("components/")]
+        app += [(n, d.replace(b"libpkg:/", b"pkg:/")) for n, d in entries if n.startswith(("components/", "images/"))
+                and n not in {a for a, _ in app}]
         write_zip(os.path.join(out, "roku-ai-shell.zip"), app)
         info["app"] = "roku-ai-shell.zip"
     with open(os.path.join(out, "lib.json"), "w") as f:

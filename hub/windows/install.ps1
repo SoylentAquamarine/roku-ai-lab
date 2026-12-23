@@ -26,10 +26,11 @@ $py = (Get-Command python -ErrorAction SilentlyContinue).Source
 if (-not $py -or $py -like '*WindowsApps*') { throw 'Install Python 3.9+ from python.org first (tick "Add python.exe to PATH").' }
 
 "Installing roku-ai-hub to $HubBase"
-foreach ($d in 'bin','actions','state\ups','www\roku','www\setup') { New-Item -ItemType Directory -Force (Join-Path $HubBase $d) | Out-Null }
+foreach ($d in 'bin','actions','state\ups','www\roku','www\setup','www\play') { New-Item -ItemType Directory -Force (Join-Path $HubBase $d) | Out-Null }
 Copy-Item "$src\*.py", "$src\ups\*.py", "$src\browser\*.py" (Join-Path $HubBase 'bin') -Force
 Copy-Item "$src\actions\*.py" (Join-Path $HubBase 'actions') -Force
 Copy-Item "$src\web\setup\*" (Join-Path $HubBase 'www\setup') -Force
+Copy-Item "$src\web\play\*" (Join-Path $HubBase 'www\play') -Force
 # The TV screens: packaged as a component library that the Roku AI Hub app downloads from the hub
 & $py "$src\build_lib.py" "$src\..\channels\roku-ai-ui" (Join-Path $HubBase 'www\roku') "$src\..\channels\roku-ai-shell"
 $cfg = Join-Path $HubBase 'config.json'

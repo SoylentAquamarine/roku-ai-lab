@@ -16,6 +16,8 @@ POST /api/action/<name>        runs actions/<name> (or actions/<name>.py), then 
 POST /api/preview/<site>       screenshots a configured site for the TV (preview.py)
 POST /api/ups/<name>           another machine's UPS readings (ups/ups_push.py)
 POST /api/ai-services/<name>   an AI service's plan / usage, merged into ai-services/<name>.json (usage/claude_usage.py)
+POST /api/games/<game>/<cmd>   games that run on the hub, shared by every TV and phone (game_hub.py)
+GET  /play/                    the same games on a phone
 *    /api/browser/*, /browser/frame.jpg   passed through to the browser service (browser/browser_service.py)
 
 Env: HUB_BASE (default /srv/roku-ai-hub), HUB_PORT (8090), BROWSER_PORT (8091).
@@ -227,8 +229,19 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
             touch(v.group(1))  # someone is watching this site: keep re-capturing it every minute
         return super().do_GET()
 
+    def log_request(self, code="-", size="-"):
+        if not (self.path.startswith("/api/games/") and str(code) == "200"):   # TVs ask about once a second
+            super().log_request(code, size)
+
     def do_POST(self):
         path = self.path.split("?")[0]
+        g = re.match(r"^/api/games/([a-z0-9-]{1,40})/([a-z]{1,20})$", path)
+        if g:
+            import game_hub
+            try:
+                return self.send_json(*game_hub.handle(g.group(1), g.group(2), self.body_json()))
+            except (ValueError, AttributeError) as e:
+                return self.send_json(400, {"ok": False, "error": str(e)})
         if path.startswith("/api/browser/"):
             return self.proxy_browser("POST")
         if path == "/api/config/full":

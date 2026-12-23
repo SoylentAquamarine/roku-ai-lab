@@ -9,6 +9,7 @@ thread-safe). The main hub server proxies /api/browser/* and /browser/frame.jpg 
 
 GET  /api/browser/state        {open, url, title, version, width, height}
 GET  /browser/frame.jpg        newest screenshot (JPEG)
+POST /api/browser/aim          {x,y,reach} -> {aim: {x,y}}: middle of the nearest link or button, or {}
 POST /api/browser/<cmd>        JSON body; cmd = start | open {url} | click {x,y} | scroll {dy} | type {text, enter}
                                | key {key} | back | forward | reload | close
 Chromium closes itself after IDLE_MIN minutes with no requests, to give the memory back.
@@ -24,6 +25,34 @@ PORT = int(os.environ.get("BROWSER_PORT", "8091"))
 W, H = 1280, 720
 IDLE_MIN = 10
 SETTLE_S = 0.8   # wait after an action so the page can react before the screenshot
+
+
+# The clickable thing under a point, or the nearest one within "reach" pixels: its middle, for the TV's pointer to snap
+# to. Big things (videos, text areas, whole cards) are left alone, and so are things covered by something else.
+AIM_JS = """([x, y, reach]) => {
+  const want = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=checkbox],[role=menuitem],[role=tab],[role=option],[role=switch],[onclick],[tabindex]:not([tabindex="-1"])';
+  const all = [];
+  const walk = (root) => { for (const e of root.querySelectorAll('*')) { if (e.matches(want)) all.push(e); if (e.shadowRoot) walk(e.shadowRoot); } };
+  walk(document);
+  let best = null;
+  for (const e of all) {
+    for (const r of e.getClientRects()) {
+      if (r.width < 4 || r.height < 4 || r.width > 460 || r.height > 130) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) continue;
+      const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+      const d = Math.hypot(dx, dy);
+      if (d > reach) continue;
+      const rank = d * 1000 + r.width * r.height / 1000;      // closest first, then the smallest
+      if (best && rank >= best.rank) continue;
+      let top = document.elementFromPoint(cx, cy);
+      while (top && top.shadowRoot) { const t = top.shadowRoot.elementFromPoint(cx, cy); if (!t || t === top) break; top = t; }
+      if (top && top !== e && !e.contains(top) && !top.contains(e)) continue;
+      best = { x: cx, y: cy, rank };
+    }
+  }
+  return best && { x: best.x, y: best.y };
+}"""
 
 
 class Browser:
@@ -79,6 +108,16 @@ class Browser:
         except Exception:
             pass
         self.browser = self.page = None
+
+    def aim(self, a):
+        """{"x", "y"} of the middle of the link or button near a point, or {} (a quick question: no new screenshot)."""
+        if not self.page or self.page.is_closed():
+            return {}
+        try:
+            return self.page.evaluate(AIM_JS, [float(a["x"]), float(a["y"]), float(a.get("reach", 24))]) or {}
+        except Exception as e:           # the page is busy changing: just don't snap
+            print(f"aim: {e}", file=sys.stderr)
+            return {}
 
     def do(self, cmd, a):
         if cmd == "close":
@@ -156,6 +195,8 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         try:
             a = json.loads(self.rfile.read(n) or b"{}") if n else {}
+            if m.group(1) == "aim":
+                return self.reply(200, {"ok": True, "aim": B.aim(a)})
             B.do(m.group(1), a)
         except Exception as e:
             return self.reply(500, {"ok": False, "error": str(e)[:200]})

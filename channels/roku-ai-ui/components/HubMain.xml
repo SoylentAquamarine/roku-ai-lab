@@ -11,6 +11,11 @@
     </interface>
     <script type="text/brightscript" uri="libpkg:/components/HubMain.brs" />
     <script type="text/brightscript" uri="libpkg:/components/Browser.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/games/GameHost.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/games/Puzzle.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/games/Arcade.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/games/Table.brs" />
+    <script type="text/brightscript" uri="libpkg:/components/games/HubGames.brs" />
     <children>
         <!-- 10-foot layout inside the title-safe area (96 px sides, 54 px top/bottom):
              header (title, date, clock, weather) / status strip (read-only cards) / tile grid (everything you can press)
@@ -81,9 +86,8 @@
             <Poster id="bPageA" width="1920" height="1080" loadDisplayMode="scaleToFit" />
             <Poster id="bPageB" width="1920" height="1080" loadDisplayMode="scaleToFit" visible="false" />
             <Group id="bCursor">
-                <Rectangle width="30" height="30" translation="[-15,-15]" color="0x000000C0" />
-                <Rectangle width="22" height="22" translation="[-11,-11]" color="0xFFFFFFFF" />
-                <Rectangle width="8" height="8" translation="[-4,-4]" color="0xF85149FF" />
+                <!-- the picture's tip is at 4,4: that spot is what gets clicked -->
+                <Poster id="bArrow" uri="libpkg:/images/pointer.png" translation="[-4,-4]" width="48" height="64" />
             </Group>
             <Rectangle id="bBar" color="0x000000C8" width="1920" height="50" translation="[0,1030]" />
             <Label id="bInfo" translation="[30,1038]" width="1860">
@@ -97,6 +101,29 @@
                 <LabelList id="bMenuList" translation="[590,250]" itemSize="[740,58]" numRows="10" vertFocusAnimationStyle="floatingFocus" />
             </Group>
         </Group>
+        <Group id="game" visible="false">
+            <Poster uri="libpkg:/images/farm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+            <Label id="gTitle" translation="[96,44]" width="700">
+                <Font role="font" uri="font:BoldSystemFontFile" size="52" />
+            </Label>
+            <Label id="gScore" translation="[700,56]" width="1124" horizAlign="right" color="0xF2C94CFF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="36" />
+            </Label>
+            <Group id="gCanvas" />
+            <Label id="gHint" translation="[96,1000]" width="1728" horizAlign="center" color="0xF3DDB3FF">
+                <Font role="font" uri="font:SystemFontFile" size="26" />
+            </Label>
+            <Group id="gPanel" translation="[410,420]" visible="false">
+                <Rectangle width="1100" height="230" color="0xE8C04AFF" />
+                <Rectangle width="1092" height="222" translation="[4,4]" color="0x3A2A1CFF" />
+                <Label id="gPanelBig" translation="[30,40]" width="1040" horizAlign="center">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="50" />
+                </Label>
+                <Label id="gPanelSmall" translation="[30,140]" width="1040" horizAlign="center" color="0xF3DDB3FF">
+                    <Font role="font" uri="font:SystemFontFile" size="32" />
+                </Label>
+            </Group>
+        </Group>
         <Rectangle id="keyCatcher" width="1" height="1" color="0x00000000" focusable="true" />
         <Timer id="focusTimer" repeat="false" duration="0.2" />
         <Timer id="detailTimer" repeat="true" duration="30" />
@@ -104,6 +131,8 @@
         <Timer id="refreshTimer" repeat="true" duration="30" />
         <Timer id="clockTimer" repeat="true" duration="1" />
         <Timer id="bPollTimer" repeat="true" duration="1.5" />
+        <Timer id="gTimer" repeat="true" duration="0.1" />
+        <Timer id="bAimTimer" repeat="false" duration="0.25" />
         <Timer id="bMoveTimer" repeat="true" duration="0.05" />
     </children>
 </component>

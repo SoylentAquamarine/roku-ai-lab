@@ -9,6 +9,7 @@ Button ids the TV app understands:
   menu:<name>          open menu-<name>.json; Back returns
   screen:<name>        full-screen detail page from <name>.json (e.g. screen:ups)
   preview:<site>       screenshot viewer for a configured website
+  game:<name>          a game (channels/roku-ai-ui/components/games); menu:games lists them all
   browser:             the remote web browser (browser:<url> opens that address)
 Settings: <HUB_BASE>/config.json (see config.example.json).
 """
@@ -405,6 +406,23 @@ def default_help_menu():
                        + (f"{hub}/setup/" if hub else "http://HUB:8090/setup/") + ". Changes reach the TV within a minute."}
 
 
+GAMES = [("invaders", "Coop Invaders", "Chickens drop eggs, you fire corn"), ("rpg", "Cluck and Dagger", "Adventure for every TV"),
+         ("trivia", "Pecking Order", "Trivia for every TV"), ("chess", "Barnyard Chess", "The hub or another TV"),
+         ("snake", "Duck Parade", "Snake with ducklings"), ("2048", "2048 Eggs", "Roll and join the eggs"),
+         ("blocks", "Egg Crate", "Falling blocks, fill the rows"), ("bricks", "Barn Buster", "A bouncing goat"),
+         ("fly", "When Pigs Fly", "One button"), ("maze", "Corn Maze", "3D, find the barn"),
+         ("echo", "Farmer Says", "Repeat the animals"), ("pairs", "Barn Pairs", "Find the matching friends"),
+         ("mines", "Skunk Patrol", "Don't wake them"), ("boxes", "Horse Power", "Push the hay home"),
+         ("lights", "Bedtime in the Barn", "Every window dark"), ("word", "Wise Owl Words", "Five letters, six tries"),
+         ("four", "Cows and Pigs", "Four in a row"), ("reversi", "Black Sheep", "Reversi with sheep"),
+         ("blackjack", "Foxy 21", "Beat the fox")]
+
+
+def games_menu():
+    """The Games page (button id menu:games) unless config.json defines its own."""
+    return {"title": "Games", "buttons": [{"id": f"game:{i}", "label": n, "detail": d} for i, n, d in GAMES]}
+
+
 def help_page(now):
     """The "Help" detail page (button id screen:help): how to use the TV app with the remote."""
     hub = CFG.get("hub_url", "http://HUB:8090")
@@ -424,7 +442,8 @@ def help_page(now):
                 "mean OK, needs a look, and problem.",
             ]},
             {"heading": "In the web browser", "state": "ok", "lines": [
-                "Arrows: move the pointer (hold to go faster)",
+                "Arrows: tap to nudge the pointer, hold to go",
+                "   faster; it snaps to links and buttons",
                 "Push past the top or bottom edge: scroll",
                 "OK: click where the pointer is",
                 "<<  >>: scroll up / down",
@@ -432,7 +451,6 @@ def help_page(now):
                 "* (star): menu with bookmarks, typing,",
                 "   a web address, reload, leave",
                 "Back: leave the browser",
-                "",
                 "Typing is easier from your phone:",
                 "the setup page has a TV browser remote.",
             ]},
@@ -510,6 +528,7 @@ def main():
         write_screen(name, page)
     menus = dict(CFG.get("menus", {}))
     menus.setdefault("help", default_help_menu())
+    menus.setdefault("games", games_menu())
     for name, menu in dev_menus.items():
         menus.setdefault(name, menu)
     import ai_services   # paid AI subscriptions (menu:ai-services), one JSON file per service

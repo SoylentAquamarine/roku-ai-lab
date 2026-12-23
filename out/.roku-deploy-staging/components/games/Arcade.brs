@@ -1,0 +1,842 @@
+' Arcade games, farmyard style: Duck Parade (snake), Egg Crate (falling blocks), Barn Buster (bricks), Coop Invaders,
+' When Pigs Fly (one button), Corn Maze (3D) and Farmer Says (echo). See GameHost.brs.
+
+' ==================== Snake ====================
+function snNew() as Object
+    return { title: "Duck Parade", hint: "Arrows steer mother duck   ·   Corn brings another duckling   ·   Don't hit anything", start: snStart, key: snKey, tick: snTick, food: snFood, spot: snSpot }
+end function
+
+sub snStart()
+    m.w = 32 : m.h = 17 : m.sz = 48 : m.x0 = 192 : m.y0 = 138
+    gRect(m.canvas, m.x0 - 8, m.y0 - 8, m.w * m.sz + 16, m.h * m.sz + 16, "0x7A5433FF")
+    gRect(m.canvas, m.x0, m.y0, m.w * m.sz, m.h * m.sz, "0x33502CFF")
+    m.used = {}
+    m.body = []            ' oldest (tail) first: { at, node }
+    for i = 0 to 3
+        at = 8 * m.w + 6 + i
+        pic = "chick"
+        if i = 3 then pic = "farm-10"
+        n = gPic(m.canvas, 0, 0, m.sz - 4, m.sz - 4, pic, "0xFFFFFFFF")
+        m.spot(n, at)
+        m.body.Push({ at: at, node: n })
+        m.used[at.ToStr()] = true
+    end for
+    m.apple = gPic(m.canvas, 0, 0, m.sz - 4, m.sz - 4, "farm-4", "0xFFFFFFFF")
+    m.dir = "right" : m.turns = []
+    m.eaten = 0
+    m.food()
+    m.speed = 0.15
+end sub
+
+sub snSpot(n as Object, at as Integer)
+    n.translation = [m.x0 + (at mod m.w) * m.sz + 2, m.y0 + (at \ m.w) * m.sz + 2]
+end sub
+
+sub snFood()
+    at = Rnd(m.w * m.h) - 1
+    while m.used.DoesExist(at.ToStr())
+        at = Rnd(m.w * m.h) - 1
+    end while
+    m.foodAt = at
+    m.spot(m.apple, at)
+    m.scoreText = "Ducklings " + (m.eaten + 3).ToStr()
+end sub
+
+sub snKey(k as String)
+    if k <> "left" and k <> "right" and k <> "up" and k <> "down" then return
+    if m.turns.Count() < 3 then m.turns.Push(k)
+end sub
+
+sub snTick()
+    opp = { left: "right", right: "left", up: "down", down: "up" }
+    while m.turns.Count() > 0
+        t = m.turns.Shift()
+        if t <> m.dir and opp[t] <> m.dir then
+            m.dir = t
+            exit while
+        end if
+    end while
+    head = m.body[m.body.Count() - 1]
+    x = head.at mod m.w : y = head.at \ m.w
+    if m.dir = "left" then x = x - 1
+    if m.dir = "right" then x = x + 1
+    if m.dir = "up" then y = y - 1
+    if m.dir = "down" then y = y + 1
+    at = y * m.w + x
+    grow = (at = m.foodAt)
+    if not grow then
+        tail = m.body.Shift()
+        m.used.Delete(tail.at.ToStr())
+    end if
+    if x < 0 or y < 0 or x >= m.w or y >= m.h or m.used.DoesExist(at.ToStr()) then
+        m.over = true
+        m.overText = "Crash!  " + (m.eaten + 3).ToStr() + " ducklings in the parade"
+        return
+    end if
+    ' the last duckling (or a new one) takes the duck's old place, and the duck steps forward
+    if grow then
+        c = gPic(m.canvas, 0, 0, m.sz - 4, m.sz - 4, "chick", "0xFFFFFFFF")
+    else
+        c = tail.node
+    end if
+    n = head.node
+    head.node = c
+    m.spot(c, head.at)
+    m.spot(n, at)
+    m.body.Push({ at: at, node: n })
+    m.used[at.ToStr()] = true
+    if grow then
+        m.eaten = m.eaten + 1
+        m.speed = 0.15 - m.eaten * 0.002
+        if m.speed < 0.07 then m.speed = 0.07
+        m.food()
+    end if
+end sub
+
+' ==================== Falling Blocks ====================
+function blNew() as Object
+    return { title: "Egg Crate", hint: "Left / Right move   ·   Up turns   ·   Down faster   ·   OK drops", start: blStart, key: blKey, tick: blTick, paint: blPaint, fits: blFits, spawn: blSpawn, land: blLand, spots: blSpots }
+end function
+
+sub blStart()
+    m.w = 10 : m.h = 20 : m.sz = 41
+    x0 = 755 : y0 = 134
+    gRect(m.canvas, x0 - 8, y0 - 8, m.w * m.sz + 16, m.h * m.sz + 16, "0x7A5433FF")
+    gRect(m.canvas, x0, y0, m.w * m.sz, m.h * m.sz, "0x4A3524FF")
+    m.g = gFill(200, 0) : m.shown = gFill(200, 0) : m.cells = []
+    for i = 0 to 199
+        m.cells.Push(gPic(m.canvas, x0 + (i mod 10) * m.sz + 1, y0 + (i \ 10) * m.sz + 1, m.sz - 2, m.sz - 2, "egg", "0x3A2A1CFF"))
+    end for
+    gText(m.canvas, 1220, 140, 260, 50, "NEXT", 32, "0x9AD0FFFF")
+    m.nx = []
+    for i = 0 to 15
+        m.nx.Push(gPic(m.canvas, 1266 + (i mod 4) * 42, 200 + (i \ 4) * 42, 40, 40, "egg", "0xFFFFFFFF"))
+    end for
+    ' each piece: a list of [x, y] in a box of side n; turning is done with arithmetic
+    m.shapes = [
+        { n: 4, c: [[0, 1], [1, 1], [2, 1], [3, 1]] },
+        { n: 2, c: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+        { n: 3, c: [[1, 0], [0, 1], [1, 1], [2, 1]] },
+        { n: 3, c: [[0, 0], [0, 1], [1, 1], [2, 1]] },
+        { n: 3, c: [[2, 0], [0, 1], [1, 1], [2, 1]] },
+        { n: 3, c: [[1, 0], [2, 0], [0, 1], [1, 1]] },
+        { n: 3, c: [[0, 0], [1, 0], [1, 1], [2, 1]] }
+    ]
+    m.pal = ["0x3A2A1CFF", "0x2ED3C6FF", "0xF2C94CFF", "0xB57BFFFF", "0x4A9EFFFF", "0xFF9F43FF", "0x3FB950FF", "0xF85149FF"]
+    m.lines = 0 : m.points = 0 : m.ticks = 0 : m.heldFor = 0
+    m.bag = []
+    m.coming = 0
+    m.spawn()
+    m.speed = 0.05
+end sub
+
+sub blSpawn()
+    if m.bag.Count() < 2 then
+        more = [1, 2, 3, 4, 5, 6, 7]
+        gShuffle(more)
+        m.bag.Append(more)
+    end if
+    if m.coming = 0 then m.coming = m.bag.Shift()
+    m.kind = m.coming
+    m.coming = m.bag.Shift()
+    sh = m.shapes[m.kind - 1]
+    m.side = sh.n
+    m.piece = sh.c
+    m.px = 3 : m.py = 0
+    if m.side = 2 then m.px = 4
+    for i = 0 to 15
+        m.nx[i].visible = false
+    end for
+    for each c in m.shapes[m.coming - 1].c
+        m.nx[c[1] * 4 + c[0]].blendColor = m.pal[m.coming]
+        m.nx[c[1] * 4 + c[0]].visible = true
+    end for
+    m.scoreText = "Score " + m.points.ToStr() + "   ·   Rows " + m.lines.ToStr()
+    if not m.fits(m.piece, m.px, m.py) then
+        m.over = true
+        m.overText = "The crate is full!  Score " + m.points.ToStr()
+    end if
+    m.paint()
+end sub
+
+function blFits(p as Object, x as Integer, y as Integer) as Boolean
+    for each c in p
+        cx = x + c[0] : cy = y + c[1]
+        if cx < 0 or cx > 9 or cy < 0 or cy > 19 then return false
+        if m.g[cy * 10 + cx] <> 0 then return false
+    end for
+    return true
+end function
+
+function blSpots(y as Integer) as Object
+    out = {}
+    for each c in m.piece
+        out[((y + c[1]) * 10 + m.px + c[0]).ToStr()] = true
+    end for
+    return out
+end function
+
+' Only squares whose colour changed are touched. -1 is the shadow showing where the piece will land.
+sub blPaint()
+    gy = m.py
+    while m.fits(m.piece, m.px, gy + 1)
+        gy = gy + 1
+    end while
+    now = m.spots(m.py) : ghost = m.spots(gy)
+    for i = 0 to 199
+        v = m.g[i]
+        if v = 0 then
+            k = i.ToStr()
+            if now.DoesExist(k) then
+                v = m.kind
+            else if ghost.DoesExist(k) then
+                v = -1
+            end if
+        end if
+        if v <> m.shown[i] then
+            m.shown[i] = v
+            if v < 0 then
+                m.cells[i].blendColor = "0x8A6B4AFF"
+            else
+                m.cells[i].blendColor = m.pal[v]
+            end if
+        end if
+    end for
+end sub
+
+sub blLand()
+    for each c in m.piece
+        m.g[(m.py + c[1]) * 10 + m.px + c[0]] = m.kind
+    end for
+    gone = 0
+    y = 19
+    while y >= 0
+        full = true
+        for x = 0 to 9
+            if m.g[y * 10 + x] = 0 then full = false
+        end for
+        if full then
+            gone = gone + 1
+            for i = y * 10 + 9 to 10 step -1
+                m.g[i] = m.g[i - 10]
+            end for
+            for i = 0 to 9
+                m.g[i] = 0
+            end for
+        else
+            y = y - 1
+        end if
+    end while
+    m.lines = m.lines + gone
+    m.points = m.points + [0, 100, 300, 500, 800][gone] * (1 + m.lines \ 10)
+    m.ticks = 0
+    m.held = ""
+    m.spawn()
+end sub
+
+sub blKey(k as String)
+    m.heldFor = 0
+    if k = "left" and m.fits(m.piece, m.px - 1, m.py) then m.px = m.px - 1
+    if k = "right" and m.fits(m.piece, m.px + 1, m.py) then m.px = m.px + 1
+    if k = "up" and m.side > 2 then
+        turned = []
+        for each c in m.piece
+            turned.Push([m.side - 1 - c[1], c[0]])
+        end for
+        for each shift in [0, 1, -1, 2, -2]
+            if m.fits(turned, m.px + shift, m.py) then
+                m.piece = turned
+                m.px = m.px + shift
+                exit for
+            end if
+        end for
+    end if
+    if k = "OK" then
+        while m.fits(m.piece, m.px, m.py + 1)
+            m.py = m.py + 1
+            m.points = m.points + 2
+        end while
+        m.paint()
+        m.land()
+        return
+    end if
+    m.paint()
+end sub
+
+sub blTick()
+    m.ticks = m.ticks + 1
+    if m.held = "left" or m.held = "right" then
+        m.heldFor = m.heldFor + 1
+        if m.heldFor > 4 then
+            d = 1
+            if m.held = "left" then d = -1
+            if m.fits(m.piece, m.px + d, m.py) then
+                m.px = m.px + d
+                m.paint()
+            end if
+        end if
+    end if
+    every = 16 - m.lines \ 6
+    if every < 3 then every = 3
+    if m.held = "down" then every = 1
+    if m.ticks < every then return
+    m.ticks = 0
+    if m.fits(m.piece, m.px, m.py + 1) then
+        m.py = m.py + 1
+        m.paint()
+    else
+        m.land()
+    end if
+end sub
+
+' ==================== Brick Breaker ====================
+function brNew() as Object
+    return { title: "Barn Buster", hint: "Left / Right move the straw bed   ·   OK launches the goat", start: brStart, key: brKey, tick: brTick, status: brStatus }
+end function
+
+sub brStart()
+    gRect(m.canvas, 180, 126, 1560, 850, "0x141A26E0")
+    pal = ["0xB5322AFF", "0xC2473BFF", "0xD0604CFF", "0xF7EFE2FF", "0xA9713CFF", "0xC08A4EFF", "0xE8C04AFF", "0x8A231DFF"]
+    m.bricks = []
+    rows = 4 + m.level
+    if rows > 8 then rows = 8
+    for r = 0 to rows - 1
+        for c = 0 to 11
+            m.bricks.Push({ x: 192 + c * 128, y: 170 + r * 44, node: gRect(m.canvas, 192 + c * 128, 170 + r * 44, 122, 38, pal[r mod 8]) })
+        end for
+    end for
+    m.bat = 860 : m.batW = 220
+    m.batNode = gPic(m.canvas, m.bat, 924, m.batW, 44, "nest", "0xFFFFFFFF")
+    m.ballNode = gPic(m.canvas, 0, 0, 52, 48, "farm-9", "0xFFFFFFFF")
+    if m.lives = invalid then m.lives = 3
+    m.points = 0
+    m.stuck = true
+    m.vx = 7.0 : m.vy = -13.0
+    m.status()
+    m.speed = 0.03
+end sub
+
+sub brStatus()
+    m.scoreText = "Level " + m.level.ToStr() + "   ·   Score " + m.points.ToStr() + "   ·   Goats " + m.lives.ToStr()
+end sub
+
+sub brKey(k as String)
+    if k = "OK" and m.stuck then
+        m.stuck = false
+        m.vx = (Rnd(100) - 50) / 8.0
+        m.vy = -13.0 - m.level
+    end if
+end sub
+
+sub brTick()
+    if m.held = "left" then m.bat = m.bat - 26
+    if m.held = "right" then m.bat = m.bat + 26
+    if m.bat < 180 then m.bat = 180
+    if m.bat > 1740 - m.batW then m.bat = 1740 - m.batW
+    m.batNode.translation = [m.bat, 924]
+    if m.stuck then
+        m.bx = m.bat + m.batW / 2 - 14 : m.by = 900
+        m.ballNode.translation = [m.bx - 12, m.by - 12]
+        return
+    end if
+    m.bx = m.bx + m.vx : m.by = m.by + m.vy
+    if m.bx < 180 then
+        m.bx = 180 : m.vx = gAbs(m.vx)
+    end if
+    if m.bx > 1712 then
+        m.bx = 1712 : m.vx = -gAbs(m.vx)
+    end if
+    if m.by < 126 then
+        m.by = 126 : m.vy = gAbs(m.vy)
+    end if
+    if m.vy > 0 and m.by > 902 and m.by < 950 and m.bx + 28 > m.bat and m.bx < m.bat + m.batW then
+        ' where the ball meets the bat decides its new direction
+        m.vx = (m.bx + 14 - m.bat - m.batW / 2) / (m.batW / 2) * 13
+        m.vy = -gAbs(m.vy)
+        m.by = 902
+    end if
+    hit = -1
+    for i = 0 to m.bricks.Count() - 1
+        b = m.bricks[i]
+        if m.bx + 28 > b.x and m.bx < b.x + 122 and m.by + 28 > b.y and m.by < b.y + 38 then
+            hit = i
+            exit for
+        end if
+    end for
+    if hit >= 0 then
+        b = m.bricks[hit]
+        mid = m.bx + 14 - m.vx          ' came from the side or from above / below?
+        if mid < b.x or mid > b.x + 122 then
+            m.vx = -m.vx
+        else
+            m.vy = -m.vy
+        end if
+        m.canvas.removeChild(b.node)
+        m.bricks.Delete(hit)
+        m.points = m.points + 10
+        m.status()
+        if m.bricks.Count() = 0 then
+            m.over = true
+            m.overText = "Level " + m.level.ToStr() + " cleared"
+            m.nextLevel = m.level + 1
+            return
+        end if
+    end if
+    m.ballNode.translation = [m.bx - 12, m.by - 12]
+    if m.by > 980 then
+        m.lives = m.lives - 1
+        m.status()
+        m.stuck = true
+        if m.lives = 0 then
+            m.over = true
+            m.overText = "Out of goats  ·  Score " + m.points.ToStr()
+        end if
+    end if
+end sub
+
+' ==================== Coop Invaders ====================
+function alNew() as Object
+    return { title: "Coop Invaders", hint: "Left / Right drive   ·   OK fires corn   ·   Mind the eggs", start: alStart, key: alKey, tick: alTick, status: alStatus, shoot: alShoot }
+end function
+
+sub alStart()
+    gRect(m.canvas, 0, 120, 1920, 860, "0x0B1020A0")
+    gRect(m.canvas, 0, 966, 1920, 14, "0x4C8A3FFF")
+    m.gang = m.canvas.createChild("Group")
+    m.aliens = []
+    for r = 0 to 3
+        for c = 0 to 9
+            m.aliens.Push({ x: c * 110, y: r * 84, node: gPic(m.gang, c * 110 - 6, r * 84 - 6, 84, 76, "hen-" + ((r + m.level - 1) mod 4).ToStr(), "0xFFFFFFFF") })
+        end for
+    end for
+    m.gx = 200 : m.gy = 150 : m.gdir = 1
+    m.ship = 920
+    m.shipNode = gPic(m.canvas, m.ship, 900, 84, 66, "tractor", "0xFFFFFFFF")
+    m.shots = [] : m.bombs = []
+    m.lives = 3 : m.points = 0 : m.wait = 0 : m.safe = 0
+    m.status()
+    m.speed = 0.04
+end sub
+
+sub alStatus()
+    m.scoreText = "Wave " + m.level.ToStr() + "   ·   Score " + m.points.ToStr() + "   ·   Tractors " + m.lives.ToStr()
+end sub
+
+sub alShoot()
+    if m.wait > 0 or m.shots.Count() > 3 then return
+    m.wait = 7
+    m.shots.Push({ x: m.ship + 39, y: 880, node: gRect(m.canvas, m.ship + 39, 880, 6, 26, "0xF2C94CFF") })
+end sub
+
+sub alKey(k as String)
+    if k = "OK" then m.shoot()
+    if k = "left" or k = "right" then m.lastWay = k
+end sub
+
+sub alTick()
+    if m.wait > 0 then m.wait = m.wait - 1
+    if m.safe > 0 then
+        m.safe = m.safe - 1
+        m.shipNode.visible = ((m.safe mod 6) < 3)
+    end if
+    if m.held = "OK" then m.shoot()
+    if m.held = "left" then m.ship = m.ship - 20
+    if m.held = "right" then m.ship = m.ship + 20
+    if m.ship < 40 then m.ship = 40
+    if m.ship > 1796 then m.ship = 1796
+    m.shipNode.translation = [m.ship, 900]
+    ' the whole wave marches together, faster as it gets smaller
+    lo = 9999 : hi = -1 : low = 0
+    for each a in m.aliens
+        if a.x < lo then lo = a.x
+        if a.x > hi then hi = a.x
+        if a.y > low then low = a.y
+    end for
+    m.gx = m.gx + m.gdir * (3 + m.level + (40 - m.aliens.Count()) / 4)
+    if m.gx + hi + 72 > 1860 and m.gdir > 0 then
+        m.gdir = -1 : m.gy = m.gy + 26
+    else if m.gx + lo < 60 and m.gdir < 0 then
+        m.gdir = 1 : m.gy = m.gy + 26
+    end if
+    m.gang.translation = [m.gx, m.gy]
+    if m.gy + low + 64 > 890 then
+        m.over = true
+        m.overText = "They landed!  Score " + m.points.ToStr()
+        return
+    end if
+    if m.bombs.Count() < 2 + m.level and Rnd(18) = 1 then
+        a = m.aliens[Rnd(m.aliens.Count()) - 1]
+        m.bombs.Push({ x: m.gx + a.x + 34, y: m.gy + a.y + 60, node: gPic(m.canvas, m.gx + a.x + 24, m.gy + a.y + 60, 28, 32, "egg", "0xFFF6E0FF") })
+    end if
+    for i = m.shots.Count() - 1 to 0 step -1
+        sh = m.shots[i]
+        sh.y = sh.y - 34
+        sh.node.translation = [sh.x, sh.y]
+        gone = (sh.y < 120)
+        for j = m.aliens.Count() - 1 to 0 step -1
+            a = m.aliens[j]
+            ax = m.gx + a.x : ay = m.gy + a.y
+            if not gone and sh.x + 6 > ax and sh.x < ax + 72 and sh.y < ay + 64 and sh.y + 34 > ay then
+                gone = true
+                m.gang.removeChild(a.node)
+                m.aliens.Delete(j)
+                m.points = m.points + 10
+                m.status()
+            end if
+        end for
+        if gone then
+            m.canvas.removeChild(sh.node)
+            m.shots.Delete(i)
+        end if
+    end for
+    if m.aliens.Count() = 0 then
+        m.over = true
+        m.overText = "Wave " + m.level.ToStr() + " beaten"
+        m.nextLevel = m.level + 1
+        return
+    end if
+    for i = m.bombs.Count() - 1 to 0 step -1
+        b = m.bombs[i]
+        b.y = b.y + 12 + m.level
+        b.node.translation = [b.x - 10, b.y]
+        gone = (b.y > 970)
+        if m.safe = 0 and b.y > 890 and b.y < 960 and b.x + 8 > m.ship + 8 and b.x < m.ship + 76 then
+            gone = true
+            m.lives = m.lives - 1
+            m.safe = 40
+            m.status()
+        end if
+        if gone then
+            m.canvas.removeChild(b.node)
+            m.bombs.Delete(i)
+        end if
+    end for
+    if m.lives <= 0 then
+        m.over = true
+        m.overText = "Out of tractors  ·  Score " + m.points.ToStr()
+    end if
+end sub
+
+' ==================== When Pigs Fly (one button) ====================
+function rkNew() as Object
+    return { title: "When Pigs Fly", hint: "One button: OK or Up flaps", start: rkStart, key: rkKey, tick: rkTick }
+end function
+
+sub rkStart()
+    gRect(m.canvas, 0, 120, 1920, 860, "0x0B102060")
+    m.gates = []
+    for i = 0 to 3
+        m.gates.Push({ x: 1100 + i * 520, gap: 0, high: gRect(m.canvas, 0, 0, 110, 10, "0xA87843FF"), low: gRect(m.canvas, 0, 0, 110, 10, "0xA87843FF"), done: false, fresh: true })
+    end for
+    m.y = 480.0 : m.vy = 0.0 : m.points = 0 : m.going = false
+    m.ship = m.canvas.createChild("Group")
+    m.ship.translation = [400, m.y]
+    m.wingUp = gPic(m.ship, 0, -10, 96, 86, "fly-up", "0xFFFFFFFF")
+    m.wingDown = gPic(m.ship, 0, -10, 96, 86, "fly-down", "0xFFFFFFFF")
+    m.wingDown.visible = false
+    m.scoreText = "OK to start"
+    m.speed = 0.033
+end sub
+
+sub rkKey(k as String)
+    if k = "OK" or k = "up" then
+        m.going = true
+        m.vy = -13.5
+    end if
+end sub
+
+sub rkTick()
+    size = 330 - m.points * 4
+    if size < 210 then size = 210
+    fast = 10 + m.points / 6
+    if fast > 18 then fast = 18
+    for each g in m.gates
+        if m.going then g.x = g.x - fast
+        if g.x < -120 then
+            g.x = g.x + 2080 : g.fresh = true : g.done = false
+        end if
+        if g.fresh then
+            g.fresh = false
+            g.gap = 180 + Rnd(720 - size)
+            g.size = size
+            g.high.height = g.gap - 120
+            g.low.height = 980 - g.gap - size
+        end if
+        g.high.translation = [g.x, 120]
+        g.low.translation = [g.x, g.gap + g.size]
+        if not g.done and g.x + 110 < 400 then
+            g.done = true
+            m.points = m.points + 1
+            m.scoreText = "Posts " + m.points.ToStr()
+        end if
+        if g.x < 486 and g.x + 110 > 410 and (m.y + 8 < g.gap or m.y + 56 > g.gap + g.size) then
+            m.over = true
+        end if
+    end for
+    if not m.going then return
+    m.vy = m.vy + 1.15
+    m.y = m.y + m.vy
+    if m.y < 120 then
+        m.y = 120 : m.vy = 0
+    end if
+    m.ship.translation = [400, m.y]
+    m.wingDown.visible = (m.vy < -4) : m.wingUp.visible = (m.vy >= -4)
+    if m.y > 916 then m.over = true
+    if m.over then m.overText = "Bonk!  Posts passed: " + m.points.ToStr()
+end sub
+
+' ==================== Corn Maze (walls drawn as columns, the way early-90s games did it) ====================
+function mzNew() as Object
+    return { title: "Corn Maze", hint: "You're a lost cow   ·   Up / Down walk   ·   Left / Right turn   ·   OK: map   ·   Find the red barn", start: mzStart, key: mzKey, tick: mzTick, build: mzBuild, draw: mzDraw, free: mzFree }
+end function
+
+' Carves a maze into a w x w grid of blocks (1 = wall, 0 = open, 2 = the way out)
+sub mzBuild()
+    m.w = 7 + 2 * m.level
+    if m.w > 21 then m.w = 21
+    w = m.w
+    m.g = gFill(w * w, 1)
+    trail = [w + 1]
+    m.g[w + 1] = 0
+    far = w + 1 : farLen = 0
+    while trail.Count() > 0
+        c = trail[trail.Count() - 1]
+        opts = []
+        x = c mod w : y = c \ w
+        if x > 2 and m.g[c - 2] = 1 then opts.Push(-1)
+        if x < w - 3 and m.g[c + 2] = 1 then opts.Push(1)
+        if y > 2 and m.g[c - 2 * w] = 1 then opts.Push(-w)
+        if y < w - 3 and m.g[c + 2 * w] = 1 then opts.Push(w)
+        if opts.Count() = 0 then
+            trail.Pop()
+        else
+            d = opts[Rnd(opts.Count()) - 1]
+            m.g[c + d] = 0 : m.g[c + 2 * d] = 0
+            trail.Push(c + 2 * d)
+            if trail.Count() > farLen then
+                farLen = trail.Count()
+                far = c + 2 * d
+            end if
+        end if
+    end while
+    m.goal = far
+    ' the walls next to the far end are the red barn
+    for each d in [1, -1, w, -w]
+        if m.g[far + d] = 1 then m.g[far + d] = 2
+    end for
+end sub
+
+sub mzStart()
+    m.build()
+    m.x = 1.5 : m.y = 1.5
+    m.ang = 0.0
+    if m.g[m.w + 2] <> 0 then m.ang = 1.5708
+    gRect(m.canvas, 0, 126, 1920, 425, "0x27305CFF")
+    gRect(m.canvas, 0, 551, 1920, 425, "0x3A2A1CFF")
+    m.n = 80
+    m.col = []
+    for i = 0 to m.n - 1
+        m.col.Push(gRect(m.canvas, i * 24, 551, 24, 2, "0x000000FF"))
+    end for
+    ' the map (OK shows it)
+    m.map = m.canvas.createChild("Group")
+    sz = 560 \ m.w
+    m.ms = sz
+    m.map.translation = [1900 - sz * m.w, 136]
+    gRect(m.map, -8, -8, sz * m.w + 16, sz * m.w + 16, "0x0A121BE8")
+    for i = 0 to m.w * m.w - 1
+        if m.g[i] > 0 then
+            c = "0x6E8F3CFF"
+            if m.g[i] = 2 then c = "0xD9372CFF"
+            gRect(m.map, (i mod m.w) * sz, (i \ m.w) * sz, sz - 1, sz - 1, c)
+        end if
+    end for
+    m.me = gPic(m.map, 0, 0, sz, sz, "farm-11", "0xFFFFFFFF")
+    m.map.visible = false
+    ' wall shades: near = bright, far = dark; two sets so corners stand out
+    m.shade = []
+    hexd = "0123456789ABCDEF"
+    for side = 0 to 3
+        list = []
+        for i = 0 to 31
+            f = (1.0 - i / 36.0)
+            if side mod 2 = 1 then f = f * 0.72
+            r = Int(150 * f) : g = Int(165 * f) : b = Int(58 * f)
+            if side > 1 then
+                r = Int(225 * f) : g = Int(55 * f) : b = Int(45 * f)
+            end if
+            t = "0x"
+            for each v in [r, g, b]
+                t = t + Mid(hexd, v \ 16 + 1, 1) + Mid(hexd, (v mod 16) + 1, 1)
+            end for
+            list.Push(t + "FF")
+        end for
+        m.shade.Push(list)
+    end for
+    m.steps = 0
+    m.draw()
+    m.scoreText = "Maze " + m.level.ToStr()
+    m.speed = 0.05
+end sub
+
+function mzFree(x as Float, y as Float) as Boolean
+    r = 0.22
+    for each c in [[x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r]]
+        if m.g[Int(c[1]) * m.w + Int(c[0])] > 0 then return false
+    end for
+    return true
+end function
+
+sub mzKey(k as String)
+    if k = "OK" then m.map.visible = not m.map.visible
+    m.pressed = k                   ' a quick tap still moves a little
+end sub
+
+sub mzTick()
+    k = m.held
+    if k = "" and m.pressed <> invalid then k = m.pressed
+    m.pressed = invalid
+    if k = "" then return
+    turned = false
+    if k = "left" then
+        m.ang = m.ang - 0.11 : turned = true
+    else if k = "right" then
+        m.ang = m.ang + 0.11 : turned = true
+    else if k = "up" or k = "down" then
+        d = 0.14
+        if k = "down" then d = -0.1
+        dx = Cos(m.ang) * d : dy = Sin(m.ang) * d
+        if m.free(m.x + dx, m.y) then m.x = m.x + dx    ' slide along walls
+        if m.free(m.x, m.y + dy) then m.y = m.y + dy
+        turned = true
+    end if
+    if not turned then return
+    m.draw()
+    if Int(m.y) * m.w + Int(m.x) = m.goal then
+        m.over = true
+        m.overText = "You found the barn in maze " + m.level.ToStr()
+        m.nextLevel = m.level + 1
+    end if
+end sub
+
+' One ray per column: step from grid line to grid line until a wall, then draw a bar as tall as the wall is near
+sub mzDraw()
+    g = m.g : w = m.w : px = m.x : py = m.y
+    ca = Cos(m.ang) : sa = Sin(m.ang)
+    n = m.n : cols = m.col : shade = m.shade
+    for i = 0 to n - 1
+        cam = (2.0 * i / n - 1.0) * 0.8
+        rx = ca - sa * cam : ry = sa + ca * cam
+        if rx = 0 then rx = 0.0001
+        if ry = 0 then ry = 0.0001
+        mx = Int(px) : my = Int(py)
+        ex = Abs(1.0 / rx) : ey = Abs(1.0 / ry)
+        if rx < 0 then
+            stx = -1 : tx = (px - mx) * ex
+        else
+            stx = 1 : tx = (mx + 1.0 - px) * ex
+        end if
+        if ry < 0 then
+            sty = -1 : ty = (py - my) * ey
+        else
+            sty = 1 : ty = (my + 1.0 - py) * ey
+        end if
+        v = 0
+        while v = 0
+            if tx < ty then
+                far = tx : tx = tx + ex : mx = mx + stx : side = 0
+            else
+                far = ty : ty = ty + ey : my = my + sty : side = 1
+            end if
+            v = g[my * w + mx]
+        end while
+        if far < 0.1 then far = 0.1
+        h = Int(720 / far)
+        if h > 850 then h = 850
+        sh = Int(far * 3)
+        if sh > 31 then sh = 31
+        if v = 2 then side = side + 2
+        c = cols[i]
+        c.height = h
+        c.translation = [i * 24, 551 - h \ 2]
+        c.color = shade[side][sh]
+    end for
+    m.me.translation = [Int((px - 0.5) * m.ms), Int((py - 0.5) * m.ms)]
+end sub
+
+' ==================== Echo ====================
+function ecNew() as Object
+    return { title: "Farmer Says", hint: "Watch the animals, then repeat them with the arrows", start: ecStart, key: ecKey, tick: ecTick, light: ecLight, more: ecMore }
+end function
+
+sub ecStart()
+    m.names = ["up", "right", "down", "left"]
+    m.dim = ["0x1E5530FF", "0x20456FFF", "0x6E5A1FFF", "0x702A27FF"]
+    m.lit = ["0x5BFF8CFF", "0x6CB8FFFF", "0xFFE36BFF", "0xFF6B62FF"]
+    at = [[800, 134], [1090, 394], [800, 654], [510, 394]]
+    m.pads = []
+    for i = 0 to 3
+        m.pads.Push(gTile(m.canvas, at[i][0], at[i][1], 320, 300, m.dim[i]))
+        gPic(m.canvas, at[i][0] + 70, at[i][1] + 60, 180, 170, ["farm-10", "farm-8", "farm-11", "farm-6"][i], "0xFFFFFFFF")
+    end for
+    m.say = gText(m.canvas, 830, 454, 260, 180, "", 44, "0xFFFFFFFF")
+    m.seq = []
+    m.more()
+end sub
+
+sub ecMore()
+    m.seq.Push(Rnd(4) - 1)
+    m.at = 0 : m.showing = true : m.phase = 0
+    m.say.text = "Watch"
+    m.scoreText = "Round " + m.seq.Count().ToStr()
+    m.light(-1)
+    m.speed = 0.35
+end sub
+
+sub ecLight(n as Integer)
+    for i = 0 to 3
+        c = m.dim[i]
+        if i = n then c = m.lit[i]
+        m.pads[i].blendColor = c
+    end for
+end sub
+
+sub ecTick()
+    if not m.showing then
+        m.light(-1)
+        m.speed = 0
+        if m.at >= m.seq.Count() then m.more()
+        return
+    end if
+    m.phase = m.phase + 1
+    if m.phase < 3 then return              ' a short breath first
+    if (m.phase mod 2) = 1 then
+        if m.at < m.seq.Count() then
+            m.light(m.seq[m.at])
+            m.at = m.at + 1
+        else
+            m.showing = false : m.at = 0
+            m.say.text = "Your turn"
+            m.speed = 0
+        end if
+    else
+        m.light(-1)
+    end if
+end sub
+
+sub ecKey(k as String)
+    if m.showing or m.at >= m.seq.Count() then return
+    n = -1
+    for i = 0 to 3
+        if m.names[i] = k then n = i
+    end for
+    if n < 0 then return
+    m.light(n)
+    if n <> m.seq[m.at] then
+        m.over = true
+        m.overText = "Missed it  ·  You remembered " + (m.seq.Count() - 1).ToStr()
+        return
+    end if
+    m.at = m.at + 1
+    m.speed = 0.36 + (m.at mod 2) * 0.01      ' a new number restarts the timer that puts the light out
+end sub
