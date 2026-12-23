@@ -310,7 +310,9 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
         if not m or not NAME_OK.match(m.group(1)):
             return self.send_json(404, {"ok": False, "error": "unknown action"})
         script = os.path.join(ACTIONS, m.group(1))
-        if os.path.isfile(script + ".py"):
+        if m.group(1).startswith("light-"):      # one light's buttons share a script: light-<key>-<what>
+            cmd = [sys.executable, os.path.join(ACTIONS, "light.py"), m.group(1)]
+        elif os.path.isfile(script + ".py"):
             cmd = [sys.executable, script + ".py"]
         elif os.path.isfile(script) and os.access(script, os.X_OK):
             cmd = [script]

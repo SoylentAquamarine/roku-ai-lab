@@ -18,7 +18,7 @@
   "menus": {
     "lights": {
       "title": "Lights",
-      "message": "These send Home Assistant webhooks (ha_webhooks in config.json). Until those are set, they say 'not connected yet'.",
+      "message": "",
       "buttons": [
         { "id": "lights-on", "label": "All on" },
         { "id": "lights-off", "label": "All off" },

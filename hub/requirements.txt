@@ -1,2 +1,4 @@
-# Only the remote web browser needs a package. Everything else is plain Python 3.9+.
+# Only the remote web browser and the Roku lights need packages. Everything else is plain Python 3.9+.
 playwright>=1.40
+# Roku Smart Home bulbs and plugs (docs/roku-smart-bulbs.md)
+roku-smarthome>=0.3.2

@@ -523,6 +523,12 @@ def main():
         import ollama
         menus.setdefault("ai", ollama.menu(CFG))
         write_screen("ai", ollama.page(now.strftime("%Y-%m-%d %H:%M:%S"), CFG))
+    if "lights" in menus:   # Roku bulbs: a tile per light, or the sign-in steps
+        try:
+            import roku_lights
+            menus.update(roku_lights.menus(menus["lights"], quick=bool(os.environ.get("HUB_QUICK"))))
+        except Exception as e:
+            print(f"lights page: {e}")
     for name, menu in menus.items():
         write_screen(f"menu-{name}", dict(base, screen=f"menu-{name}", room="", title=menu.get("title", name),
                                           cards=menu_cards(menu, status), buttons=live_buttons(menu.get("buttons", [])),
