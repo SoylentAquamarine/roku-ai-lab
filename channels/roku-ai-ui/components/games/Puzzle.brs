@@ -63,7 +63,7 @@ sub t48Key(k as String)
     else
         return
     end if
-    moved = false
+    moved = false : merged = false
     for ln = 0 to 3
         vals = []
         for j = 0 to 3
@@ -76,6 +76,7 @@ sub t48Key(k as String)
             if j + 1 < vals.Count() and vals[j] = vals[j + 1] then
                 out.Push(vals[j] * 2)
                 m.points = m.points + vals[j] * 2
+                merged = true
                 if vals[j] * 2 = 2048 then m.won = true
                 j = j + 2
             else
@@ -92,6 +93,7 @@ sub t48Key(k as String)
         end for
     end for
     if not moved then return
+    if merged then m.noise.Push("merge") else m.noise.Push("push")
     m.addTile()
     m.paint()
     if m.won then m.scoreText = m.scoreText + "   ·   2048!"
@@ -205,6 +207,7 @@ sub mnLost()
     m.show()
     m.over = true
     m.overText = "Phew! You woke a skunk"
+    m.noise.Push("spray")
 end sub
 
 sub mnCheck()
@@ -251,6 +254,7 @@ sub mnKey(k as String)
             return
         end if
         m.dig(i)
+        m.noise.Push("dig")
         m.check()
     else if k = "options" or k = "fastforward" then
         if m.open[i] then return
@@ -485,10 +489,12 @@ sub bxKey(k as String)
             if b = far then return
         end for
         m.boxes[hit] = far
+        m.noise.Push("push")
     end if
     m.undo.Push({ me: m.me, box: hit, was: was })
     m.me = nx
     m.steps = m.steps + 1
+    if hit < 0 then m.noise.Push("step")
     m.paint()
 end sub
 
@@ -557,6 +563,7 @@ sub prKey(k as String)
     if m.state[i] <> 0 then return
     m.turn(i, 1)
     m.up.Push(i)
+    m.noise.Push("flip")
     if m.up.Count() < 2 then return
     m.tries = m.tries + 1
     a = m.up[0]
@@ -564,6 +571,7 @@ sub prKey(k as String)
         m.turn(a, 2) : m.turn(i, 2)
         m.up = []
         m.found = m.found + 1
+        m.noise.Push("right")
         if m.found = 12 then
             m.over = true
             m.won = true

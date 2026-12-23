@@ -87,6 +87,7 @@ sub snTick()
     m.used[at.ToStr()] = true
     if grow then
         m.eaten = m.eaten + 1
+        m.noise.Push("quack")
         m.speed = 0.15 - m.eaten * 0.002
         if m.speed < 0.07 then m.speed = 0.07
         m.food()
@@ -228,6 +229,7 @@ sub blLand()
         end if
     end while
     m.lines = m.lines + gone
+    if gone > 0 then m.noise.Push("lines") else m.noise.Push("land")
     m.points = m.points + [0, 100, 300, 500, 800][gone] * (1 + m.lines \ 10)
     m.ticks = 0
     m.held = ""
@@ -356,6 +358,7 @@ sub brTick()
         m.vx = (m.bx + 14 - m.bat - m.batW / 2) / (m.batW / 2) * 13
         m.vy = -gAbs(m.vy)
         m.by = 902
+        m.noise.Push("bounce")
     end if
     hit = -1
     for i = 0 to m.bricks.Count() - 1
@@ -376,6 +379,7 @@ sub brTick()
         m.canvas.removeChild(b.node)
         m.bricks.Delete(hit)
         m.points = m.points + 10
+        m.noise.Push("crack")
         m.status()
         if m.bricks.Count() = 0 then
             m.over = true
@@ -388,6 +392,7 @@ sub brTick()
     m.ballNode.translation = [m.bx - 12, m.by - 12]
     if m.by > 980 then
         m.lives = m.lives - 1
+        m.noise.Push("baa")
         m.status()
         m.stuck = true
         if m.lives = 0 then
@@ -402,7 +407,7 @@ end sub
 ' One shot at a time, hay barricades that crumble under eggs and corn, a flying pig worth bonus points, an extra
 ' tractor at 1500. Every wave is SPEEDUP times faster than the one before and starts a step lower.
 function alNew() as Object
-    return { title: "Coop Invaders", start: alStart, key: alKey, tick: alTick, status: alStatus, shoot: alShoot, wave: alWave, hay: alHay, crumble: alCrumble, score: alScore, lose: alLose }
+    return { title: "Coop Invaders", start: alStart, key: alKey, tick: alTick, status: alStatus, turn: alTurn, shoot: alShoot, wave: alWave, hay: alHay, crumble: alCrumble, score: alScore, lose: alLose }
 end function
 
 sub alStart()
@@ -444,7 +449,12 @@ sub alWave()
     for r = 0 to 4
         for c = 0 to 10
             pic = "hen-" + ((pics[r] + m.level - 1) mod 4).ToStr()
-            m.aliens.Push({ x: c * 104, y: r * 78, worth: worth[r], node: gPic(m.gang, c * 104 - 6, r * 78 - 6, 84, 76, pic, "0xFFFFFFFF") })
+            hen = m.gang.createChild("Group")
+            hen.translation = [c * 104 - 6, r * 78 - 6]
+            right = gPic(hen, 0, 0, 84, 76, pic, "0xFFFFFFFF")
+            left = gPic(hen, 0, 0, 84, 76, pic + "-l", "0xFFFFFFFF")
+            left.visible = false
+            m.aliens.Push({ x: c * 104, y: r * 78, worth: worth[r], node: hen, left: left, right: right })
         end for
     end for
     low = m.level - 1
@@ -459,6 +469,7 @@ sub alWave()
     m.safe = 0
     m.rest = 40
     m.big.text = "Wave " + m.level.ToStr()
+    m.noise.Push("crow")
     m.status()
 end sub
 
@@ -500,6 +511,13 @@ sub alStatus()
     m.scoreText = "Wave " + m.level.ToStr() + "   ·   Score " + m.points.ToStr() + "   ·   Tractors " + m.lives.ToStr()
 end sub
 
+' The hens look where they're going
+sub alTurn()
+    for each a in m.aliens
+        a.left.visible = (m.gdir < 0) : a.right.visible = (m.gdir > 0)
+    end for
+end sub
+
 sub alScore(n as Integer)
     m.points = m.points + n
     if m.points >= 1500 and not m.bonus then
@@ -512,6 +530,7 @@ end sub
 sub alShoot()
     if m.wait > 0 or m.rest > 0 or m.shots.Count() > 0 then return
     m.wait = 5
+    m.noise.Push("pop")
     m.shots.Push({ x: m.ship + 39, y: 880, node: gRect(m.canvas, m.ship + 39, 880, 6, 26, "0xF2C94CFF") })
 end sub
 
@@ -521,6 +540,7 @@ end sub
 
 sub alLose()
     m.lives = m.lives - 1
+    m.noise.Push("crash")
     m.safe = 50
     m.status()
     if m.lives <= 0 then
@@ -559,9 +579,9 @@ sub alTick()
     v = v * m.faster
     m.gx = m.gx + m.gdir * v
     if m.gx + hi + 72 > 1860 and m.gdir > 0 then
-        m.gdir = -1 : m.gy = m.gy + 26
+        m.gdir = -1 : m.gy = m.gy + 26 : m.turn()
     else if m.gx + lo < 60 and m.gdir < 0 then
-        m.gdir = 1 : m.gy = m.gy + 26
+        m.gdir = 1 : m.gy = m.gy + 26 : m.turn()
     end if
     m.gang.translation = [m.gx, m.gy]
     if m.gy + low + 64 > 890 then
@@ -605,6 +625,10 @@ sub alTick()
             if Rnd(2) = 1 then
                 m.pigDir = -1 : m.pigX = 1930
             end if
+            look = "fly-up"
+            if m.pigDir < 0 then look = "fly-up-l"
+            m.pig.uri = "libpkg:/images/" + look + ".png"
+            m.noise.Push("oink")
         end if
     else
         m.pigX = m.pigX + m.pigDir * 6
@@ -637,6 +661,7 @@ sub alTick()
             gone = true
             prize = [50, 100, 150, 300][Rnd(4) - 1]
             m.score(prize)
+            m.noise.Push("harp")
             m.angelT = 55 : m.angelX = m.pigX - 18
             m.prize.text = "+" + prize.ToStr()
             m.angel.visible = true : m.prize.visible = true
@@ -652,6 +677,7 @@ sub alTick()
                     m.gang.removeChild(a.node)
                     m.aliens.Delete(j)
                     m.score(a.worth)
+                    m.noise.Push("squawk")
                     exit for
                 end if
             end for
@@ -675,6 +701,7 @@ sub alTick()
         b.y = b.y + drop
         b.node.translation = [b.x - 10, b.y]
         gone = (b.y > 940) or m.crumble(b.x + 4, b.y + 28)
+        if gone then m.noise.Push("splat")
         if m.safe = 0 and b.y > 880 and b.y < 960 and b.x + 12 > m.ship + 8 and b.x < m.ship + 76 then
             gone = true
             m.lose()
@@ -687,17 +714,29 @@ sub alTick()
 end sub
 
 ' ==================== When Pigs Fly (one button) ====================
+' The posts are tall farm things (post-low-N stand on the ground, post-high-N hang from the sky). Every level has two or
+' three kinds of each, picked at random; the first posts of a level still mix in the last level's, so it changes slowly.
 function rkNew() as Object
-    return { title: "When Pigs Fly", start: rkStart, key: rkKey, tick: rkTick }
+    return { title: "When Pigs Fly", start: rkStart, key: rkKey, tick: rkTick, kinds: rkKinds, dress: rkDress, status: rkStatus }
 end function
 
 sub rkStart()
+    m.LEVEL = 10           ' posts in a level
+    m.KINDS_OF = 8         ' pictures there are of each sort
+    ' how wide each kind is (half of it) further than 190 pixels from its tip: the pig only bonks on what's there
+    m.THICK = { low: [49, 42, 45, 45, 49, 45, 10, 30], high: [49, 35, 48, 47, 48, 47, 45, 12] }
     gRect(m.canvas, 0, 120, 1920, 860, "0x0B102060")
+    m.field = m.canvas.createChild("Group")
+    m.field.clippingRect = [0, 120, 1920, 860]
+    m.y = 480.0 : m.vy = 0.0 : m.points = 0 : m.going = false : m.made = 0
+    m.old = invalid
+    m.now = m.kinds(invalid)
     m.gates = []
     for i = 0 to 3
-        m.gates.Push({ x: 1100 + i * 520, gap: 0, high: gRect(m.canvas, 0, 0, 110, 10, "0xA87843FF"), low: gRect(m.canvas, 0, 0, 110, 10, "0xA87843FF"), done: false, fresh: true })
+        g = { x: 1100 + i * 520, gap: 0, done: false, fresh: true, low: gPic(m.field, 0, 0, 110, 760, "post-low-0", "0xFFFFFFFF"), high: gPic(m.field, 0, 0, 110, 760, "post-high-0", "0xFFFFFFFF") }
+        m.gates.Push(g)
     end for
-    m.y = 480.0 : m.vy = 0.0 : m.points = 0 : m.going = false
+    gRect(m.canvas, 0, 966, 1920, 14, "0x4C8A3FFF")
     m.ship = m.canvas.createChild("Group")
     m.ship.translation = [400, m.y]
     m.wingUp = gPic(m.ship, 0, -10, 96, 86, "fly-up", "0xFFFFFFFF")
@@ -707,11 +746,58 @@ sub rkStart()
     m.speed = 0.033
 end sub
 
+' Two or three kinds of each sort for a level, not the ones it had before
+function rkKinds(before as Dynamic) as Object
+    out = { low: [], high: [] }
+    for each sort in ["low", "high"]
+        all = []
+        for i = 0 to m.KINDS_OF - 1
+            seen = false
+            if before <> invalid then
+                for each b in before[sort]
+                    if b = i then seen = true
+                end for
+            end if
+            if not seen then all.Push(i)
+        end for
+        gShuffle(all)
+        n = 1 + Rnd(2)
+        for i = 0 to n - 1
+            out[sort].Push(all[i])
+        end for
+    end for
+    return out
+end function
+
+' New pictures for a post that comes in on the right
+sub rkDress(g as Object)
+    at = m.made mod m.LEVEL
+    if at = 0 and m.made > 0 then
+        m.old = m.now
+        m.now = m.kinds(m.old)
+    end if
+    m.made = m.made + 1
+    for each sort in ["low", "high"]
+        from = m.now
+        if m.old <> invalid and Rnd(6) > at + 1 then from = m.old      ' post 1 of a level: mostly old ones; from post 6 on: all new
+        k = from[sort][Rnd(from[sort].Count()) - 1]
+        if sort = "low" then g.lowThick = m.THICK.low[k] else g.highThick = m.THICK.high[k]
+        g[sort].uri = "libpkg:/images/post-" + sort + "-" + k.ToStr() + ".png"
+    end for
+end sub
+
+sub rkStatus()
+    m.scoreText = "Level " + (m.points \ m.LEVEL + 1).ToStr() + "   ·   Posts " + m.points.ToStr()
+end sub
+
 sub rkKey(k as String)
     if k = "OK" or k = "up" then
-        if not m.going then m.scoreText = "Posts 0"
-        m.going = true
+        if not m.going then
+            m.going = true
+            m.status()
+        end if
         m.vy = -13.5
+        m.noise.Push("flap")
     end if
 end sub
 
@@ -729,18 +815,26 @@ sub rkTick()
             g.fresh = false
             g.gap = 180 + Rnd(720 - size)
             g.size = size
-            g.high.height = g.gap - 120
-            g.low.height = 980 - g.gap - size
+            m.dress(g)
         end if
-        g.high.translation = [g.x, 120]
+        g.high.translation = [g.x, g.gap - 760]
         g.low.translation = [g.x, g.gap + g.size]
         if not g.done and g.x + 110 < 400 then
             g.done = true
             m.points = m.points + 1
-            m.scoreText = "Posts " + m.points.ToStr()
+            if m.points mod m.LEVEL = 0 then m.noise.Push("crow") else m.noise.Push("pass")
+            m.status()
         end if
-        if g.x < 486 and g.x + 110 > 410 and (m.y + 8 < g.gap or m.y + 56 > g.gap + g.size) then
-            m.over = true
+        off = gAbs(g.x + 55 - 448) - 38          ' from the post's middle to the pig's near side
+        above = g.gap - m.y - 8 : below = m.y + 56 - g.gap - g.size
+        if above > 0 then
+            thick = 49
+            if above > 238 then thick = g.highThick
+            if off < thick then m.over = true
+        else if below > 0 then
+            thick = 49
+            if below > 238 then thick = g.lowThick
+            if off < thick then m.over = true
         end if
     end for
     if not m.going then return
@@ -752,7 +846,10 @@ sub rkTick()
     m.ship.translation = [400, m.y]
     m.wingDown.visible = (m.vy < -4) : m.wingUp.visible = (m.vy >= -4)
     if m.y > 916 then m.over = true
-    if m.over then m.overText = "Bonk!  Posts passed: " + m.points.ToStr()
+    if m.over then
+        m.noise.Push("bonk")
+        m.overText = "Bonk!  Posts passed: " + m.points.ToStr()
+    end if
 end sub
 
 ' ==================== Corn Maze (walls drawn as columns, the way early-90s games did it) ====================
@@ -939,6 +1036,7 @@ end function
 
 sub ecStart()
     m.names = ["up", "right", "down", "left"]
+    m.voices = ["quack", "oink", "moo", "baa"]
     m.dim = ["0x1E5530FF", "0x20456FFF", "0x6E5A1FFF", "0x702A27FF"]
     m.lit = ["0x5BFF8CFF", "0x6CB8FFFF", "0xFFE36BFF", "0xFF6B62FF"]
     at = [[800, 134], [1090, 394], [800, 654], [510, 394]]
@@ -982,6 +1080,7 @@ sub ecTick()
     if (m.phase mod 2) = 1 then
         if m.at < m.seq.Count() then
             m.light(m.seq[m.at])
+            m.noise.Push(m.voices[m.seq[m.at]])
             m.at = m.at + 1
         else
             m.showing = false : m.at = 0
@@ -1001,6 +1100,7 @@ sub ecKey(k as String)
     end for
     if n < 0 then return
     m.light(n)
+    m.noise.Push(m.voices[n])
     if n <> m.seq[m.at] then
         m.over = true
         m.overText = "Missed it  ·  You remembered " + (m.seq.Count() - 1).ToStr()

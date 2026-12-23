@@ -282,6 +282,220 @@ def backdrop(path):
     im.filter(ImageFilter.GaussianBlur(0.6)).save(path, quality=88)
 
 
+def posts(out):
+    """When Pigs Fly: tall skinny farm things, 110 x 760. "low" ones stand on the ground (their top is the top of the
+    picture), "high" ones hang from the sky (their bottom is the bottom of the picture). The game cuts off the rest."""
+    H = 760
+    rnd = random.Random(11)
+    IRON, IRON2, ROPE, DARKW, LEAF, LEAF2 = "#8d99a6", "#66717d", "#c9a66b", "#6b4426", "#5d9b3c", "#3f7429"
+
+    def straw(p, x, y, w, h, n):
+        for _ in range(n):
+            a, b = rnd.uniform(x + 3, x + w - 14), rnd.uniform(y + 4, y + h - 5)
+            p.line([(a, b), (a + rnd.uniform(6, 12), b + rnd.uniform(-3, 3))], rnd.choice(["#d1a634", "#f5d873", "#c4982c"]), 2)
+
+    def bale(p, x, y, w, h):
+        p.rect(x, y, w, h, "#b98c2a", 7)
+        p.rect(x + 2, y + 1, w - 4, h - 5, HAY, 7)
+        straw(p, x, y, w, h, 26)
+        for k in (x + w * .28, x + w * .7):
+            p.line([(k, y + 1), (k, y + h - 3)], "#a03c28", 3)
+
+    def ear(p, x, y, w=44, h=104, up=False):                 # an ear of corn, hanging or standing
+        p.oval(x, y, w, h, "#f2c230")
+        for r in range(9):
+            for c in range(4):
+                p.oval(x + 5 + c * (w - 10) / 4, y + 9 + r * (h - 18) / 9, (w - 10) / 4 - 1, (h - 18) / 9 - 1, "#ffdc5e")
+        a, b = (y + h, y + h * .35) if up else (y - 4, y + h * .6)
+        p.poly([(x + w / 2, a), (x - 7, (a + b) / 2), (x + 2, b), (x + w * .42, (a + b) / 2)], LEAF)
+        p.poly([(x + w / 2, a), (x + w + 7, (a + b) / 2), (x + w - 2, b), (x + w * .58, (a + b) / 2)], LEAF2)
+
+    def chain(p, x, y0, y1):
+        for y in range(int(y0), int(y1), 13):
+            p.rect(x - 4, y, 8, 15, IRON2, 4)
+            p.rect(x - 1.5, y + 3, 3, 9, "#2a3038", 1)
+
+    pics = {}
+    # ----- standing on the ground
+    p = pics["low-0"] = Pic(110, H)                          # silo
+    p.rect(6, 48, 98, H, "#a93a2e")
+    p.rect(6, 48, 22, H, "#c65546")
+    p.rect(80, 48, 24, H, "#7f261d")
+    for y in range(76, H, 44):
+        p.rect(6, y, 98, 5, "#e9dfcf")
+    p.d.pieslice((2 * BIG, 0, 108 * BIG, 104 * BIG), 180, 360, fill="#c9d1d9")
+    p.d.pieslice((2 * BIG, 0, 50 * BIG, 104 * BIG), 180, 270, fill="#e6ebef")
+    p.rect(2, 48, 106, 7, IRON2, 3)
+    p.rect(48, 0, 14, 8, IRON2, 3)
+    p = pics["low-1"] = Pic(110, H)                          # windmill
+    for y in range(110, H, 74):
+        g = min(48, 12 + (y - 60) * .06)
+        q = min(48, 12 + (y + 14) * .06)
+        p.line([(55 - g, y), (55 + q, y + 74)], IRON2, 4)
+        p.line([(55 + g, y), (55 - q, y + 74)], IRON2, 4)
+        p.line([(55 - g, y), (55 + g, y)], IRON, 5)
+    p.line([(47, 60), (47 - 36, 660), (11, H)], DARKW, 9)
+    p.line([(63, 60), (63 + 36, 660), (99, H)], WOOD, 9)
+    for k in range(10):
+        a = k * math.pi / 5
+        c, s2 = math.cos(a), math.sin(a)
+        p.poly([(55 + c * 12 - s2 * 3, 55 + s2 * 12 + c * 3), (55 + c * 52 - s2 * 11, 55 + s2 * 52 + c * 11), (55 + c * 52 + s2 * 7, 55 + s2 * 52 - c * 7), (55 + c * 12 + s2 * 2, 55 + s2 * 12 - c * 2)], "#e4e9ee" if k % 2 else "#b9c3cd")
+    p.oval(43, 43, 24, 24, "#c23a2c")
+    p = pics["low-2"] = Pic(110, H)                          # giant corn stalk
+    p.rect(46, 40, 18, H, LEAF)
+    p.rect(46, 40, 6, H, "#86bf58")
+    for y in range(120, H, 64):
+        p.rect(44, y, 22, 5, LEAF2, 2)
+    for i, y in enumerate(range(60, H, 128)):
+        d = 1 if i % 2 else -1
+        p.poly([(55, y + 70), (55 + d * 30, y + 8), (55 + d * 54, y + 20), (55 + d * 50, y + 62), (55 + d * 34, y + 36)], LEAF2)
+        p.poly([(55, y + 120), (55 - d * 26, y + 70), (55 - d * 53, y + 84), (55 - d * 48, y + 124), (55 - d * 30, y + 98)], LEAF)
+        ear(p, 55 + d * 4 if d > 0 else 12, y + 40, 40, 92, True)
+    for k in range(-4, 5):
+        p.line([(55, 58), (55 + k * 7, 4 + abs(k) * 4)], "#d9b45a", 4)
+    p = pics["low-3"] = Pic(110, H)                          # water tower
+    for x0, x1 in ((22, 8), (88, 102), (55, 55)):
+        p.line([(x0, 120), (x1, H)], IRON2, 8)
+    for y in range(190, H, 92):
+        p.line([(17, y), (93, y)], IRON, 5)
+        p.line([(18, y), (92, y + 92)], IRON2, 3)
+        p.line([(92, y), (18, y + 92)], IRON2, 3)
+    p.oval(3, 96, 104, 44, "#8fa9bd")
+    p.rect(3, 34, 104, 84, "#a9c4d8", 6)
+    p.rect(3, 34, 26, 84, "#cfe0ec", 6)
+    p.rect(3, 72, 104, 14, "#c23a2c")
+    p.poly([(0, 38), (55, 2), (110, 38)], "#c23a2c")
+    p.poly([(0, 38), (55, 2), (40, 38)], "#dd5b4b")
+    p = pics["low-4"] = Pic(110, H)                          # stacked hay
+    for i, y in enumerate(range(0, H, 58)):
+        bale(p, 3 + (i % 3) * 3, y, 98, 58)
+    p = pics["low-5"] = Pic(110, H)                          # ladder with a hen on it
+    p.line([(16, 40), (16, H)], DARKW, 13)
+    p.line([(94, 40), (94, H)], WOOD, 13)
+    for y in range(66, H, 48):
+        p.rect(12, y, 86, 12, "#b9814e", 4)
+        p.rect(12, y + 9, 86, 3, DARKW, 2)
+    p.oval(26, 22, 56, 44, "#fbf7ee")
+    p.oval(60, 2, 28, 28, "#fbf7ee")
+    p.poly([(26, 40), (14, 14), (34, 26)], "#e3dccb")
+    p.oval(68, -3, 10, 12, RED)
+    p.poly([(86, 13), (99, 18), (86, 22)], BEAK)
+    p.oval(76, 11, 6, 6, INK)
+    p.oval(36, 34, 30, 20, "#e3dccb")
+    p = pics["low-6"] = Pic(110, H)                          # scarecrow on a tall post
+    p.rect(47, 60, 16, H, WOOD)
+    p.rect(47, 60, 5, H, "#a9744a")
+    p.rect(4, 96, 102, 11, DARKW, 4)
+    p.poly([(8, 92), (102, 92), (100, 118), (80, 116), (84, 190), (26, 190), (30, 116), (10, 118)], "#3f6fa8")
+    p.rect(46, 92, 8, 98, "#355e90")
+    p.rect(60, 136, 16, 18, "#d9a441", 2)
+    for x in (4, 98):
+        for k in range(4):
+            p.line([(x + 4, 104), (x - 4 + k * 5, 128)], HAY, 3)
+    p.oval(30, 32, 50, 56, "#e3c58d")
+    p.poly([(12, 38), (98, 38), (82, 28), (72, 2), (38, 2), (28, 28)], "#7a4a24")
+    p.rect(30, 26, 50, 6, "#c23a2c")
+    p.oval(40, 50, 8, 10, INK)
+    p.oval(62, 50, 8, 10, INK)
+    p.poly([(55, 60), (50, 68), (60, 68)], "#e2762b")
+    p.line([(42, 74), (50, 79), (60, 79), (68, 74)], INK, 3)
+    p = pics["low-7"] = Pic(110, H)                          # sunflower
+    p.rect(48, 60, 14, H, LEAF)
+    p.rect(48, 60, 5, H, "#86bf58")
+    for i, y in enumerate(range(130, H, 86)):
+        d = 1 if i % 2 else -1
+        p.poly([(55, y + 48), (55 + d * 22, y + 2), (55 + d * 53, y + 4), (55 + d * 40, y + 38)], LEAF2 if i % 3 else LEAF)
+    for k in range(16):
+        a = k * math.pi / 8
+        c, s2 = math.cos(a), math.sin(a)
+        p.poly([(55 + c * 20 - s2 * 11, 55 + s2 * 20 + c * 11), (55 + c * 54, 55 + s2 * 54), (55 + c * 20 + s2 * 11, 55 + s2 * 20 - c * 11)], "#ffcf33" if k % 2 else "#f2ae1c")
+    p.oval(28, 28, 54, 54, "#5b3517")
+    p.oval(36, 36, 38, 38, "#7a4a24")
+    # ----- hanging from the sky
+    p = pics["high-0"] = Pic(110, H)                         # hay bales on ropes
+    for x in (24, 86):
+        p.line([(x, 0), (x, H - 20)], ROPE, 7)
+    for i, y in enumerate(range(H - 60, -60, -92)):
+        bale(p, 5, y, 100, 60)
+        p.line([(24, y - 2), (24, y + 58)], ROPE, 7)
+        p.line([(86, y - 2), (86, y + 58)], ROPE, 7)
+    p = pics["high-1"] = Pic(110, H)                         # lanterns on a chain
+    chain(p, 55, 0, H - 100)
+    for y in range(H - 104, -104, -150):
+        p.oval(4, y + 4, 102, 100, "#ffd45e30")
+        p.poly([(24, y + 24), (86, y + 24), (66, y + 2), (44, y + 2)], "#c23a2c")
+        p.rect(28, y + 24, 54, 62, "#ffe48a", 8)
+        p.oval(42, y + 34, 26, 44, "#fff8d8")
+        for x in (28, 53, 78):
+            p.rect(x, y + 24, 4, 62, "#3a2c22")
+        p.rect(20, y + 84, 70, 14, "#c23a2c", 5)
+    p = pics["high-2"] = Pic(110, H)                         # cowbells
+    p.line([(55, 0), (55, H - 80)], ROPE, 9)
+    for y in range(H - 112, -112, -124):
+        p.rect(38, y - 6, 34, 18, "#a03c28", 5)
+        p.poly([(34, y + 8), (76, y + 8), (104, y + 90), (6, y + 90)], "#d9a52e")
+        p.poly([(38, y + 8), (50, y + 8), (34, y + 90), (14, y + 90)], "#f4cd62")
+        p.rect(4, y + 86, 102, 10, "#b5811c", 4)
+        p.oval(42, y + 88, 26, 22, "#7c5312")
+    p = pics["high-3"] = Pic(110, H)                         # sausages
+    p.line([(55, 0), (55, 40)], ROPE, 6)
+    for i, y in enumerate(range(H - 118, -118, -112)):
+        for x, c, c2 in ((8, "#b5483a", "#d87362"), (57, "#a23d31", "#c9604f")):
+            p.rect(x, y, 45, 112, c, 22)
+            p.rect(x + 8, y + 14, 9, 80, c2, 5)
+        p.oval(44, y - 9, 22, 18, ROPE)
+    p = pics["high-4"] = Pic(110, H)                         # corn hung up to dry
+    p.line([(55, 0), (55, H - 70)], ROPE, 8)
+    for y in range(H - 118, -118, -104):
+        ear(p, 6, y + 6, 44, 104)
+        ear(p, 60, y + 6, 44, 104)
+        p.rect(34, y, 42, 12, "#a03c28", 5)
+    p = pics["high-5"] = Pic(110, H)                         # milk cans on a chain
+    chain(p, 55, 0, H - 90)
+    for y in range(H - 128, -128, -144):
+        p.d.arc((30 * BIG, (y - 8) * BIG, 80 * BIG, (y + 40) * BIG), 180, 360, fill=IRON2, width=6 * BIG)
+        p.rect(28, y + 10, 54, 14, "#c9d1d9", 5)
+        p.poly([(34, y + 22), (76, y + 22), (102, y + 52), (8, y + 52)], "#aab5bf")
+        p.rect(8, y + 48, 94, 78, "#b7c1cb", 8)
+        p.rect(14, y + 50, 16, 72, "#e3e9ee", 6)
+        for q in (y + 60, y + 108):
+            p.rect(8, q, 94, 6, IRON2, 2)
+    p = pics["high-6"] = Pic(110, H)                         # horseshoes
+    p.line([(55, 0), (55, H - 100)], ROPE, 8)
+    for y in range(H - 104, -104, -112):
+        p.d.arc((8 * BIG, (y - 6) * BIG, 102 * BIG, (y + 100) * BIG), -40, 220, fill="#7d8894", width=20 * BIG)
+        p.d.arc((11 * BIG, (y - 3) * BIG, 99 * BIG, (y + 96) * BIG), -40, 220, fill="#a9b4bf", width=7 * BIG)
+        for a in (0, 45, 90, 135, 180):
+            c, s2 = math.cos(math.radians(a)), math.sin(math.radians(a))
+            p.oval(52 + c * 37, y + 44 + s2 * 41, 6, 6, INK)
+    p = pics["high-7"] = Pic(110, H)                         # rope with a bucket of apples
+    p.line([(55, 0), (55, H - 116)], ROPE, 12)
+    for y in range(6, H - 130, 22):
+        p.line([(50, y + 10), (60, y)], "#8f7040", 3)
+    for y in range(60, H - 260, 170):
+        p.rect(30, y, 50, 40, WOOD, 6)
+        p.oval(38, y + 4, 34, 32, "#c9d1d9")
+        p.oval(48, y + 13, 14, 14, IRON2)
+    p.d.arc((14 * BIG, (H - 134) * BIG, 96 * BIG, (H - 20) * BIG), 180, 360, fill=IRON2, width=6 * BIG)
+    for x, y in ((18, 92), (40, 100), (62, 94), (30, 84), (54, 82)):
+        p.oval(x, H - y, 32, 30, RED)
+        p.oval(x + 7, H - y + 5, 9, 8, "#f28b7d")
+    p.poly([(6, H - 76), (104, H - 76), (92, H - 1), (18, H - 1)], "#a9744a")
+    for x in (28, 48, 68):
+        p.line([(x, H - 74), (x + 2, H - 3)], DARKW, 2)
+    p.rect(7, H - 66, 96, 8, IRON2, 2)
+    p.rect(14, H - 22, 82, 8, IRON2, 2)
+    for n, q in pics.items():
+        q.save(os.path.join(out, f"post-{n}.png"))
+
+
+def mirrored(out):
+    """Coop Invaders: hens and the flying pig looking left"""
+    from PIL import ImageOps
+    for n in ("hen-0", "hen-1", "hen-2", "hen-3", "fly-up"):
+        ImageOps.mirror(Image.open(os.path.join(out, n + ".png"))).save(os.path.join(out, n + "-l.png"))
+
+
 def main(out):
     p = lambda n: os.path.join(out, n + ".png")
     shape(p("disc"), 96, 96, lambda d: d.ellipse((4, 4, 96 * BIG - 5, 96 * BIG - 5), fill=255))
@@ -290,6 +504,8 @@ def main(out):
     egg = [(48 + 38 * math.sin(t) * (1 - 0.16 * math.cos(t)), 57 - 50 * math.cos(t)) for t in [k * math.pi / 60 for k in range(120)]]
     shape(p("egg"), 96, 112, poly(egg))
     farm(out)
+    posts(out)
+    mirrored(out)
     backdrop(os.path.join(out, "farm.jpg"))
     font = ImageFont.truetype(DEJAVU, 100 * BIG)
     def glyph(ch, w, h):

@@ -10,7 +10,7 @@ Button ids the TV app understands:
   screen:<name>        full-screen detail page from <name>.json (e.g. screen:ups)
   preview:<site>       screenshot viewer for a configured website
   game:<name>          a game (channels/roku-ai-ui/components/games); menu:games lists them all
-  doom:                Doom, running on the hub (doom/, game_doom.py)
+  doom:                Doom, running on the hub (doom/, game_doom.py); on the Games page once it's built
   browser:             the remote web browser (browser:<url> opens that address)
 Settings: <HUB_BASE>/config.json (see config.example.json).
 """
@@ -386,8 +386,6 @@ def live_buttons(buttons):
         btn = {"id": b["id"], "label": b["label"]}
         if b.get("detail"):
             btn["detail"] = b["detail"]   # a short line under the tile's name on the TV
-        if b["id"] == "doom:" and not b.get("pics"):
-            b.update(pics=["doom-chicken"], tint="0x5A1410FF")
         if b["id"] == "menu:games" and not b.get("pics"):
             b.update(pics=["farm-5", "farm-0"], tint="0x8A2F28FF")
         for k in ("pics", "tint"):          # pictures and a colour for the tile
@@ -461,12 +459,19 @@ def lobby_tiles():
         return []
 
 
+def doom_tile():
+    """Barnyard Doom has its own tile on the Games page, once it's built on this hub (doom/build.sh)."""
+    if not os.path.exists(os.path.join(BASE, "doom", "barn_doom")):
+        return []
+    return [{"id": "doom:", "label": "Doom", "detail": "Barnyard edition", "tint": "0x5A1410FF", "pics": ["doom-chicken"]}]
+
+
 def games_menus():
     """The Games page (menu:games) with one tile per section, and a page per section."""
     import game_cards
     out = {"games": {"title": "Games", "buttons": [
         {"id": f"menu:{i}", "label": n, "detail": "On several TVs" if i == "together" else f"{len(g)} games", "tint": t, "pics": p}
-        for i, n, t, p, g in SECTIONS] + lobby_tiles()}}
+        for i, n, t, p, g in SECTIONS] + doom_tile() + lobby_tiles()}}
     for i, n, _t, _p, games in SECTIONS:
         out[i] = {"title": n, "buttons": [{"id": f"game:{g}", "label": G[g][1], "detail": f"({G[g][2]})", "tint": G[g][3], "pics": G[g][4]}
                                           for g in games]}

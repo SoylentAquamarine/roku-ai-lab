@@ -10,8 +10,13 @@ _running = {}                     # player -> (process, port)
 _lock = threading.Lock()
 
 
-def start(player, episode=1, level=1, skill=2):
-    """Returns {"ok", "port"}: this player's running game, or a new one."""
+def start(ask):
+    """ask: {"player"} and one of
+      "look": true                  -> {"ok", "playing"}: is there a paused game to go back to?
+      "episode": 1-4, "skill": 1-5  -> a new game: {"ok", "port"}
+      neither                       -> back to the paused game: {"ok", "port"} (or a new one)"""
+    player = str(ask.get("player", ""))[:80]
+    num = lambda k, lo, hi, d: max(lo, min(hi, int(ask.get(k) or d)))
     exe = os.path.join(DOOM, "barn_doom")
     wad = os.path.join(DOOM, "barn", "freedoom1.wad")
     if not os.path.exists(wad):
@@ -21,15 +26,23 @@ def start(player, episode=1, level=1, skill=2):
     with _lock:
         for k in [k for k, (p, _) in _running.items() if p.poll() is not None]:
             del _running[k]
+        if ask.get("look"):
+            return {"ok": True, "playing": player in _running}
         if player in _running:
-            return {"ok": True, "port": _running[player][1]}
-        free = [x for x in PORTS if x not in [v[1] for v in _running.values()]]
-        for port in free:
+            p, port = _running[player]
+            if not ask.get("episode"):
+                return {"ok": True, "port": port}
+            p.terminate()
+            p.wait(5)
+            del _running[player]
+        used = [v[1] for v in _running.values()]
+        for port in [x for x in PORTS if x not in used]:
             home = os.path.join(BASE, "state", f"doom-{port}")
             os.makedirs(home, exist_ok=True)
-            p = subprocess.Popen([exe, str(port), "900", "72", "2", "-iwad", wad, "-warp", str(episode), str(level), "-skill", str(skill)],
-                                 cwd=home, env=dict(os.environ, HOME=home), stdin=subprocess.DEVNULL,
-                                 stdout=open(os.path.join(home, "log.txt"), "w"), stderr=subprocess.STDOUT)
+            with open(os.path.join(home, "log.txt"), "w") as log:
+                p = subprocess.Popen([exe, str(port), "900", "72", "2", "-iwad", wad, "-warp", str(num("episode", 1, 4, 1)), "1",
+                                      "-skill", str(num("skill", 1, 5, 2))], cwd=home, env=dict(os.environ, HOME=home),
+                                     stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             time.sleep(0.4)
             if p.poll() is None:
                 _running[player] = (p, port)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Listens to a running Doom on the hub (/s?n=...) and reports the names of the sounds to play. -->
+<component name="DoomEars" extends="Task">
+    <interface>
+        <field id="url" type="string" />
+        <field id="heard" type="string" alwaysNotify="true" />
+        <field id="quit" type="boolean" value="false" />
+    </interface>
+    <script type="text/brightscript" uri="libpkg:/components/DoomEars.brs" />
+</component>

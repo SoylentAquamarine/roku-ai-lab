@@ -100,3 +100,12 @@ Format: **date | device and Roku OS | what we tried | what happened**
 - Three posters taking turns, each loading the next 640 x 400 JPEG (about 50 KB) from the hub: **48 to 58 pictures a second** on the TV over about five minutes of play, none failed. Tested by the owner. Key presses ride along in the picture's address, so no extra requests are needed.
 - The TV keeps pictures by address: addresses must never repeat, or an old picture comes back (seen in the simulator).
 - BrightScript on this TV: 20,000 four-byte reads from a byte array in 40 ms, 100,000 simple sums in 26 ms. A Doom converted to BrightScript (wasm2brs) does millions of such steps per picture, so it would need seconds per picture. That is an estimate from these two numbers; the converted Doom itself was not run.
+
+**2026-12-23 14:25 | Philips Roku TV, Roku OS 16.0.4 | Doom's stuck buttons**
+- On the TV, Doom opened its menu by itself and Left / Right sidestepped instead of turning (reported by the owner; it wasn't seen in the simulator). Cause: `barn_doom.c` compared millisecond clocks as signed 32-bit numbers with 0 as "never tapped". The hub had been up 75 days, so its clock was past that range and every button counted as tapped. A computer that's just been started doesn't show it. Fixed; not yet confirmed on the TV.
+- The menu's skull left trails on the TV. Not reproduced afterwards; the episode is now chosen in the TV app, so that menu no longer appears.
+
+**2026-12-23 14:25 | Roku's documentation and forums | Sounds and two buttons at once**
+- [SoundEffect](https://developer.roku.com/dev/docs/soundeffect): WAV (PCM) from the app or a server, four at a time; one that hasn't finished downloading stays silent. Used for all game sounds. Untested on the TV; the simulator doesn't play them.
+- Forum posts disagree on whether a Roku remote can report two buttons held together. Doom's sidestep works both ways (hold Replay, or << >> alone), and with `"debug": true` the TV log notes when two buttons arrive at once.
+- In night mode the menu showed through the games: a group's opacity applies to each thing in it. Fixed with a black sheet behind (tested in the simulator).

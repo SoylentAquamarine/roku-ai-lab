@@ -64,6 +64,7 @@ end sub
 
 sub hlKey(k as String)
     if m.busy or (k <> "up" and k <> "down") then return
+    m.noise.Push("flip")
     m.coming = m.deck.Pop()
     m.right1.uri = m.cards + m.coming + ".png"
     a = cdRank(m.now) : b = cdRank(m.coming)
@@ -76,6 +77,7 @@ sub hlKey(k as String)
     m.run = m.run + 1
     m.scoreText = "In a row " + m.run.ToStr() + "   ·   Cards left " + m.deck.Count().ToStr()
     m.say.text = "Right!"
+    m.noise.Push("right")
     if m.deck.Count() = 0 then
         m.over = true
         m.won = true
@@ -203,10 +205,12 @@ sub pkKey(k as String)
                 return
             end if
             m.deal()
+            m.noise.Push("shuffle")
             return
         end if
         if m.cx < 5 then
             m.keep[m.cx] = not m.keep[m.cx]
+            m.noise.Push("flip")
             m.show()
             return
         end if
@@ -216,6 +220,7 @@ sub pkKey(k as String)
         m.drawing = false
         v = m.value()
         m.say.text = "Nothing this time"
+        if v >= 0 then m.noise.Push("right") else m.noise.Push("flip")
         if v >= 0 then
             m.eggs = m.eggs + m.pays[v] * m.bet
             m.say.text = m.names[v] + "!  +" + (m.pays[v] * m.bet).ToStr()
@@ -347,6 +352,7 @@ sub slPaint()
 end sub
 
 sub slDeal()
+    m.noise.Push("flip")
     if m.stock.Count() > 0 then
         m.waste.Push(m.stock.Pop())
     else
@@ -394,6 +400,7 @@ function slFits(cards as Object, dest as String, col as Integer) as Boolean
 end function
 
 sub slMove(h as Object, dest as String, col as Integer)
+    m.noise.Push("flip")
     cards = m.take(h)
     if h.from = "waste" then m.waste.Pop()
     if h.from = "home" then m.home[h.col].Pop()
@@ -593,6 +600,7 @@ sub tbData(d as Object)
     pic = FormatJson(d.table) + d.stock.ToStr()
     if pic <> m.midPic then
         m.midPic = pic
+        m.noise.Push("flip")
         m.mid.removeChildrenIndex(m.mid.getChildCount(), 0)
         if d.stock > 0 then
             gCard(m.mid, 640, 330, 168, 240, m.cards, "back")

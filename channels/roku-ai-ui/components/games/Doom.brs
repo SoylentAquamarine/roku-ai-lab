@@ -1,7 +1,10 @@
 ' Doom. The game runs on the hub (hub/doom/barn_doom.c), one copy per TV. This shows its pictures as fast as they load
 ' and sends the remote along: every picture's address says which keys are held (k) and which were tapped (p) since the
-' last one, so there are no separate key messages. Three posters take turns: one on screen, two loading.
-' Remote: arrows walk and turn, OK fires, << >> step sideways, * next weapon, Back leaves. Doors open by walking into them.
+' last one, so there are no separate key messages. Three posters take turns: one on screen, two loading. DoomEars.brs
+' hears which sounds to play.
+' First comes a screen with the buttons, the episode and the difficulty. In the game: Up / Down walk, Left / Right turn,
+' OK shoots, Play opens doors and presses switches (walking into a door opens it too), Replay held with Left / Right
+' steps sideways, and so do << >> by themselves, for remotes that only report one button at a time. * next weapon.
 
 sub initDoom()
     m.dGroup = m.top.findNode("doom")
@@ -15,8 +18,10 @@ sub initDoom()
     m.dStats = m.top.findNode("dStats")
     m.dStats.observeField("fire", "doomStats")
     m.dTitle = m.top.findNode("dTitle")
-    m.dGo = m.top.findNode("dGo")
-    m.dGo.observeField("fire", "doomGo")
+    m.dRows = m.top.findNode("dRows")
+    m.dEpisodes = ["Outpost Outbreak", "Military Labs", "Event Horizon", "Double Impact"]
+    m.dSkills = ["Very easy", "Easy", "Normal", "Hard", "Mayhem"]
+    m.dEp = 0 : m.dSkill = 1
     m.dWatch = m.top.findNode("dWatch")
     m.dWatch.observeField("fire", "doomWatch")
 end sub
@@ -30,42 +35,115 @@ sub startDoom()
         p.uri = ""
     end for
     m.dTitle.visible = true
-    m.dSay.text = "Starting..."
+    m.dSay.text = ""
     m.keys.setFocus(true)
-    m.dHeld = 0 : m.dTapped = 0 : m.dNo = 0 : m.dFront = -1 : m.dShown = 0 : m.dCount = 0 : m.dMark = -1 : m.dBad = 0 : m.dBase = "" : m.dOrder = [0, 0, 0]
+    m.dDown = {} : m.dHeld = 0 : m.dTapped = 0 : m.dNo = 0 : m.dFront = -1 : m.dShown = 0 : m.dCount = 0 : m.dMark = -1 : m.dBad = 0 : m.dBase = "" : m.dOrder = [0, 0, 0]
+    m.dStep = "menu" : m.dLooked = false : m.dSaved = false : m.dRow = 0
+    doomRows()
     if m.debug then doomBench()
+    names = []
+    for each n in ["pistol", "shotgn", "posit1", "posit2", "posit3", "posact", "podth1", "podth2", "podth3", "popain", "bgsit1", "bgsit2", "bgact", "bgdth1", "bgdth2", "firsht", "firxpl", "claw", "sgtsit", "sgtatk", "sgtdth", "dmpain", "dmact", "plpain", "pldeth", "itemup", "wpnup", "getpow", "doropn", "dorcls", "swtchn", "pstart", "pstop", "barexp", "noway", "oof", "slop", "telept"]
+        names.Push("doom/" + n)
+    end for
+    soundsReady(names)
+    doomPost({ look: true })
+end sub
+
+sub doomPost(ask as Object)
+    ask.player = CreateObject("roDeviceInfo").GetChannelClientId()
     m.dTask = newNode("HubHttpTask")
     m.dTask.method = "POST"
     m.dTask.url = m.top.server + "/api/doom/start"
-    m.dTask.body = FormatJson({ player: CreateObject("roDeviceInfo").GetChannelClientId() })
+    m.dTask.body = FormatJson(ask)
     m.dTask.observeField("result", "onDoomStart")
     m.dTask.control = "run"
+end sub
+
+' The choices on the first screen; "Keep playing" only if a game is waiting on the hub
+sub doomRows()
+    m.dRows.removeChildrenIndex(m.dRows.getChildCount(), 0)
+    m.dList = []
+    if m.dSaved then m.dList.Push({ id: "resume", text: "Keep playing" })
+    m.dList.Push({ id: "episode", text: "New game:   <   " + m.dEpisodes[m.dEp] + "   >" })
+    m.dList.Push({ id: "skill", text: "Difficulty:   <   " + m.dSkills[m.dSkill] + "   >" })
+    for i = 0 to m.dList.Count() - 1
+        c = "0x3A1410FF"
+        if i = m.dRow then c = "0xB5322AFF"
+        gTile(m.dRows, 0, i * 84, 900, 74, c)
+        gText(m.dRows, 0, i * 84, 900, 74, m.dList[i].text, 34, "0xFFFFFFFF")
+    end for
+end sub
+
+sub doomMenuKey(key as String)
+    it = m.dList[m.dRow].id
+    if key = "up" and m.dRow > 0 then m.dRow = m.dRow - 1
+    if key = "down" and m.dRow < m.dList.Count() - 1 then m.dRow = m.dRow + 1
+    d = 0
+    if key = "left" then d = -1
+    if key = "right" then d = 1
+    if it = "episode" then m.dEp = (m.dEp + d + 4) mod 4
+    if it = "skill" then m.dSkill = (m.dSkill + d + 5) mod 5
+    doomRows()
+    if key = "ok" and not m.dLooked then return        ' first hear whether a game is waiting, so it isn't thrown away
+    if key = "ok" then
+        m.dStep = "wait"
+        m.dSay.text = "Starting..."
+        sound("tap")
+        if it = "resume" then doomPost({}) else doomPost({ episode: m.dEp + 1, skill: m.dSkill + 1 })
+    else
+        sound("tick")
+    end if
 end sub
 
 sub onDoomStart()
     r = m.dTask.result
     if m.mode <> "doom" or r = invalid then return
-    if not r.ok or r.data.port = invalid then
+    if not r.ok or r.data.ok <> true then
+        m.dLooked = true
         why = s(r.error)
         if r.ok then why = s(r.data.error)
         m.dSay.text = "Doom didn't start: " + why + "   (Back to leave)"
+        m.dStep = "menu"
+        return
+    end if
+    if r.data.port = invalid then              ' the answer to "look"
+        m.dLooked = true
+        if r.data.playing = true and m.dStep = "menu" and not m.dSaved then
+            m.dSaved = true
+            doomRows()
+        end if
         return
     end if
     host = m.top.server
     c = Instr(8, host, ":")            ' after "http://"
     if c > 0 then host = Left(host, c - 1)
-    m.dBase = host + ":" + r.data.port.ToStr() + "/f.jpg?k="
-    m.dGo.control = "start"
+    host = host + ":" + r.data.port.ToStr()
+    m.dBase = host + "/f.jpg?k="
     m.dStamp = CreateObject("roDateTime").AsSeconds().ToStr() + "-"      ' never the same address twice: the TV keeps old pictures
-end sub
-
-' The title stays up long enough to read the buttons; OK skips it.
-sub doomGo()
-    if m.mode <> "doom" or m.dBase = "" or m.dNo > 0 then return
+    m.dStep = "play"
     m.dStats.control = "start"
     m.dWatch.control = "start"
+    m.dEars = newNode("DoomEars")
+    m.dEars.url = host + "/s?n="
+    m.dEars.observeField("heard", "onDoomHeard")
+    m.dEars.control = "run"
     doomAsk(0)
     doomAsk(1)
+end sub
+
+sub onDoomHeard()
+    if m.mode <> "doom" then return
+    for each one in m.dEars.heard.Split(" ")
+        two = one.Split(":")
+        if two.Count() = 2 then
+            v = two[1].ToInt()                 ' 64 is right beside you
+            if v > 5 then
+                v = v * 70 \ 64
+                if v > 90 then v = 90
+                sound("doom/" + two[0], v)
+            end if
+        end if
+    end for
 end sub
 
 sub doomAsk(i as Integer)
@@ -149,23 +227,28 @@ sub doomStats()
 end sub
 
 function doomKey(key as String, press as Boolean) as Boolean
+    key = LCase(key)
     if key = "back" then
         if press then stopDoom()
         return true
     end if
-    if m.dNo = 0 then
-        if press and LCase(key) = "ok" then doomGo()
+    if m.dStep <> "play" then
+        if press and m.dStep = "menu" then doomMenuKey(key)
         return true
     end if
-    bits = { up: 1, down: 2, left: 4, right: 8, ok: 16, play: 32, options: 64, rewind: 132, fastforward: 136, replay: 32 }
-    b = bits[LCase(key)]
+    b = { up: 1, down: 2, left: 4, right: 8, ok: 16, play: 32, options: 64, replay: 128, rewind: 132, fastforward: 136 }[key]
     if b = invalid then return true
     if press then
-        m.dHeld = b
-        m.dTapped = m.dTapped or b
+        if m.dDown.Count() > 0 then dbg("two buttons at once: " + key + " while holding " + m.dDown.Keys()[0])
+        m.dDown[key] = b
+        if key <> "replay" then m.dTapped = m.dTapped or b
     else
-        m.dHeld = 0
+        m.dDown.Delete(key)
     end if
+    m.dHeld = 0
+    for each k in m.dDown
+        m.dHeld = m.dHeld or m.dDown[k]
+    end for
     return true
 end function
 
@@ -173,7 +256,10 @@ sub stopDoom()
     m.dStats.control = "stop"
     m.dTimer.control = "stop"
     m.dWatch.control = "stop"
-    m.dGo.control = "stop"
+    if m.dEars <> invalid then
+        m.dEars.quit = true
+        m.dEars = invalid
+    end if
     m.mode = "dashboard"
     m.dGroup.visible = false
     for each p in m.dPages

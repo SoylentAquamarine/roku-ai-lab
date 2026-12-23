@@ -93,6 +93,7 @@ sub stData(d as Object)
         m.sel = 0
         m.opts.removeChildrenIndex(m.opts.getChildCount(), 0)
         m.tiles = []
+        if m.choices.Count() > 0 then m.noise.Push("cluck")
         for i = 0 to m.choices.Count() - 1
             x = (i mod 3) * 584 : y = (i \ 3) * 116
             t = gTile(m.opts, x, y, 560, 102, "0x6B4A2FFF")
@@ -116,6 +117,7 @@ end sub
 sub stSide(d as Object)
     pic = FormatJson(d.players) + FormatJson(d.foes)
     if pic = m.sidePic then return
+    if m.sidePic <> invalid and m.sidePic <> "" and d.foes.Count() > 0 then m.noise.Push("hit")
     m.sidePic = pic
     m.people.removeChildrenIndex(m.people.getChildCount(), 0)
     y = 0

@@ -21,6 +21,7 @@ cp "$SRC"/actions/* "$B/actions/"
 cp "$SRC"/web/setup/* "$B/www/setup/"
 cp "$SRC"/web/play/* "$B/www/play/"
 cp -r "$SRC"/web/cards/. "$B/www/cards/"
+mkdir -p "$B/www/sounds"; cp "$SRC"/web/sounds/*.wav "$B/www/sounds/"
 # The TV screens: packaged as a component library that the Roku AI Hub app downloads from the hub
 python3 "$SRC/build_lib.py" "$SRC/../channels/roku-ai-ui" "$B/www/roku" "$SRC/../channels/roku-ai-shell"
 if [ -n "${HUB_CONFIG:-}" ]; then cp "$HUB_CONFIG" "$B/config.json"

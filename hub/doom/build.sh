@@ -22,9 +22,10 @@ sed -i 's/^#define MAXVISPLANES.*/#define MAXVISPLANES 2048/; s/^#define MAXOPEN
 sed -i 's/^#define MAXDRAWSEGS.*/#define MAXDRAWSEGS 4096/' "$D"/r_defs.h "$D"/r_bsp.h 2>/dev/null || true
 sed -i 's/^#define MAXVISSPRITES.*/#define MAXVISSPRITES 1024/' "$D/r_things.h"
 sed -i 's/^#define MAXSEGS.*/#define MAXSEGS 512/' "$D/r_bsp.c"
+sed -i 's/^#include <SDL_mixer.h>.*//; s/&DG_sound_module,/\&DG_sound_module,/; s/music_module = &DG_music_module;/;/' "$D/i_sound.c"
 cd "$D"
 files=$(ls *.c | grep -vE '^(doomgeneric_|i_sdl|i_allegro|mus2mid|i_main|gusconf|icon)')
-gcc -O2 -w -DNORMALUNIX -DLINUX -D_DEFAULT_SOURCE $files -o "$OUT/barn_doom" -lm -lpthread
+gcc -O2 -w -DFEATURE_SOUND -DNORMALUNIX -DLINUX -D_DEFAULT_SOURCE $files -o "$OUT/barn_doom" -lm -lpthread
 if [ ! -f "$OUT/freedoom1.wad" ]; then
   curl -sfL "https://github.com/freedoom/freedoom/releases/download/v$FD/freedoom-$FD.zip" -o "$T/fd.zip"
   python3 - "$T/fd.zip" "$OUT" <<'P'
@@ -42,4 +43,7 @@ python3 "$SRC/make_barn_art.py" "$OUT/freedoom1.wad" "$T/barn.wad"
 mkdir -p "$OUT/barn"
 python3 "$SRC/merge_wad.py" "$OUT/freedoom1.wad" "$T/barn.wad" "$T/new.wad"
 mv "$T/new.wad" "$OUT/barn/freedoom1.wad"
+# sounds, as WAV files the hub hands to the TVs
+python3 "$SRC/../../tools/make_sounds.py" "" "$T/voices"
+python3 "$SRC/make_sounds_wad.py" "$OUT/freedoom1.wad" "$T/voices" "$OUT/../www/sounds/doom"
 echo "Doom is ready in $OUT"

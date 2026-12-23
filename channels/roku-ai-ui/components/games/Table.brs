@@ -142,6 +142,7 @@ sub f4Key(k as String)
     if k = "OK" or k = "down" then
         if m.speed > 0 then return
         if not m.drop(m.cx, 1) then return
+        m.noise.Push("land")
         if not m.over then
             m.scoreText = "The TV is thinking"
             m.speed = 0.6
@@ -287,6 +288,7 @@ sub rvKey(k as String)
         f = m.flips(at, 1)
         if f.Count() = 0 then return
         m.play({ at: at, f: f }, 1)
+        m.noise.Push("flip")
         m.after(1)
     else
         gMove(m, k, 8, 8)
@@ -331,6 +333,7 @@ function bjDraw() as Object
 end function
 
 sub bjDeal()
+    m.noise.Push("shuffle")
     if m.deck.Count() < 15 then m.deck = []
     m.you = [m.draw(), m.draw()]
     m.tv = [m.draw(), m.draw()]

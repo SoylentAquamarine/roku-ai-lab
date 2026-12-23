@@ -11,6 +11,8 @@ It's free, it runs on your own home network, and you can set it up yourself.
 
 > Not made by Roku. "Roku" is a trademark of Roku, Inc. Only use this on TVs you own.
 
+[![Barnyard Doom on a Roku](images/games/doom-farmer.jpg)](doom.md)
+
 ## How does it work?
 
 Think of it like a restaurant.
@@ -34,6 +36,8 @@ TV app.
 | Status cards | Green, yellow or red boxes: websites up, computer running, disk space, battery backups |
 | Battery backup (UPS) page | How full each backup battery is, how long it would last, and power outages |
 | Web browser | A real web page on the TV. Move a pointer with the arrows and press OK to click |
+| [Games](games.md) | 22 barnyard games for the TV remote, some for several TVs and phones at once |
+| [Barnyard Doom](doom.md) | The real Doom engine, free levels, and a cow with a corn-cob gun |
 | Day and night mode | Bright colors by day, dim red at night |
 | Swap controllers | If you have a Batocera game box, one button picks which controller is player 1, so you don't have to get up and unplug one |
 | Setup page | A web page on your phone or computer where you change all of the above |
@@ -147,6 +151,8 @@ the setup page.
 
 ## More to read
 
+- [Games](games.md): every game, its buttons, and how to add your own.
+- [Barnyard Doom](doom.md): how Doom got onto a Roku TV.
 - [What this project is built on](building-blocks.md): every tool and Roku feature we use, with links.
 - [One app, installed once](install-once-app.md): how the TV app gets its screens from the hub.
 - [A clickable web browser on a Roku](remote-browser.md)

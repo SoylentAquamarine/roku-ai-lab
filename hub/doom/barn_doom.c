@@ -3,6 +3,7 @@
 //
 // One process = one player. A tiny web server gives the TV the newest picture and reads the remote from the same request:
 //   GET /f.jpg?k=<keys held>&p=<keys tapped since the last request>   -> JPEG
+//   GET /s?n=<number of the last sound heard>   -> "<number> <sound>:<volume> ..." as soon as there are new ones
 // Keys: 1 up, 2 down, 4 left, 8 right, 16 fire, 32 use, 64 next weapon, 128 strafe (with left / right), 256 menu.
 // When nobody asks for pictures the game stands still, and after a while the process ends by itself.
 //   barn_doom <port> <seconds idle> <jpeg quality> <scale 1|2> [doom arguments, e.g. -iwad freedoom1.wad -warp 1 1]
@@ -18,6 +19,8 @@
 #include <unistd.h>
 #include "doomgeneric.h"
 #include "doomkeys.h"
+#include "i_sound.h"
+#include "w_wad.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STBI_WRITE_NO_STDIO
 #include "stb_image_write.h"
@@ -31,7 +34,7 @@ static pthread_cond_t fresh = PTHREAD_COND_INITIALIZER;
 static uint32_t shown[W * H];
 static unsigned frame_no;
 static int held, idle_s = 30, quality = 75, scale = 2;
-static int until[9];
+static uint32_t until[9];                    // 0 = not tapped
 static uint32_t last_ask, t0;                // t0 moves on while the game is paused
 
 static uint32_t now_ms(void) {
@@ -74,7 +77,10 @@ int DG_GetKey(int *pressed, unsigned char *key) {
     pthread_mutex_lock(&mu);
     int k = now_ms() - last_ask > 1000 ? 0 : held;
     for (int i = 0; i < 9; i++)
-        if ((int)(until[i] - t) > 0) k |= 1 << i;
+        if (until[i]) {                          // a tap counts for a moment, even if the finger is already gone
+            if ((int32_t)(until[i] - t) > 0) k |= 1 << i;
+            else until[i] = 0;
+        }
     pthread_mutex_unlock(&mu);
     want[UP] = k & 1; want[DOWN] = !!(k & 2);
     int side = !!(k & 128);
@@ -93,6 +99,40 @@ int DG_GetKey(int *pressed, unsigned char *key) {
         }
     return 0;
 }
+
+// ---- sounds: only their names go to the TV, which plays them itself
+#define NOISES 64
+static struct { char name[9]; int vol; } noise[NOISES];
+static unsigned noises;
+static uint32_t busy[64];
+
+static boolean snd_init(boolean prefix) { (void)prefix; return true; }
+static void snd_none(void) {}
+static int snd_lump(sfxinfo_t *s) {
+    char n[12];
+    snprintf(n, sizeof n, "ds%s", s->link ? s->link->name : s->name);
+    return W_GetNumForName(n);
+}
+static void snd_params(int c, int vol, int sep) { (void)c; (void)vol; (void)sep; }
+static int snd_start(sfxinfo_t *s, int c, int vol, int sep) {
+    (void)sep;
+    if (c < 0 || c >= 64) return -1;
+    pthread_mutex_lock(&mu);
+    snprintf(noise[noises % NOISES].name, 9, "%s", s->link ? s->link->name : s->name);
+    noise[noises % NOISES].vol = vol;
+    noises++;
+    busy[c] = now_ms() + W_LumpLength(s->lumpnum) / 11;
+    pthread_cond_broadcast(&fresh);
+    pthread_mutex_unlock(&mu);
+    return c;
+}
+static void snd_stop(int c) { if (c >= 0 && c < 64) busy[c] = 0; }
+static boolean snd_playing(int c) { return c >= 0 && c < 64 && busy[c] && (int32_t)(busy[c] - now_ms()) > 0; }
+static void snd_cache(sfxinfo_t *s, int n) { (void)s; (void)n; }
+static snddevice_t devices[] = {SNDDEVICE_SB};
+sound_module_t DG_sound_module = {devices, 1, snd_init, snd_none, snd_lump, snd_none, snd_params, snd_start, snd_stop, snd_playing, snd_cache};
+int use_libsamplerate = 0;
+float libsamplerate_scale = 0.65f;
 
 struct out { unsigned char *b; int n, cap; };
 static void put(void *c, void *data, int n) {
@@ -131,6 +171,28 @@ static void *serve(void *arg) {
         int close_it = strstr(req, "onnection: close") != NULL;
         char *eol = strstr(req, "\r\n");
         if (eol) *eol = 0;
+        if (!strncmp(req, "GET /s?", 7)) {
+            char text[1400], head[160];
+            int last = number(req, "n="), n;
+            struct timespec w;
+            clock_gettime(CLOCK_REALTIME, &w);
+            w.tv_sec += 4;
+            pthread_mutex_lock(&mu);
+            while (last >= 0 && noises <= (unsigned)last && !pthread_cond_timedwait(&fresh, &mu, &w)) {}
+            n = snprintf(text, sizeof text, "%u", noises);
+            unsigned from = last < 0 ? noises : (unsigned)last;
+            if (from > noises) from = noises;
+            if (noises - from > 12) from = noises - 12;
+            for (; from < noises; from++)
+                n += snprintf(text + n, sizeof text - n, " %s:%d", noise[from % NOISES].name, noise[from % NOISES].vol);
+            pthread_mutex_unlock(&mu);
+            int hn = snprintf(head, sizeof head, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %d\r\nConnection: %s\r\n\r\n",
+                              n, close_it ? "close" : "keep-alive");
+            if (send(fd, head, hn, MSG_NOSIGNAL | MSG_MORE) < 0 || send(fd, text, n, MSG_NOSIGNAL) < 0 || close_it) goto done;
+            int used = end + 4 - req;
+            memmove(req, req + used, have -= used);
+            continue;
+        }
         if (strncmp(req, "GET /f.jpg", 10)) {
             const char *no = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
             send(fd, no, strlen(no), MSG_NOSIGNAL);
@@ -141,7 +203,7 @@ static void *serve(void *arg) {
         last_ask = now_ms();
         held = k;
         for (int i = 0; i < 9; i++)
-            if (p & (1 << i)) until[i] = now_ms() + 130;
+            if (p & (1 << i)) until[i] = (now_ms() + 130) | 1;
         struct timespec w;
         clock_gettime(CLOCK_REALTIME, &w);
         w.tv_nsec += 80000000;

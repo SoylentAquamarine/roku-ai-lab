@@ -9,6 +9,7 @@
 ' Nothing is saved: leaving a game throws it away.
 
 sub initGames()
+    m.sounds = {}
     m.gGroup = m.top.findNode("game")
     m.gCanvas = m.top.findNode("gCanvas")
     m.gTimer = m.top.findNode("gTimer")
@@ -86,6 +87,7 @@ sub startGame(id as String)
     m.mode = "game"
     m.refreshTimer.control = "stop"      ' no home-screen redraws while playing
     m.gGroup.visible = true
+    m.top.findNode("gBack").visible = true      ' at night the game is see-through: black behind it, not the menu
     m.gGroup.opacity = 1.0
     if m.theme = "night" then m.gGroup.opacity = 0.6
     m.keys.setFocus(true)
@@ -117,6 +119,9 @@ sub newGame(carry = invalid as Dynamic)
     m.game.speed = 0
     m.game.scoreText = ""
     m.game.ask = invalid
+    m.game.noise = []
+    soundsReady(["tick", "tap", "win", "lose"])
+    soundsReady(gameSounds(m.gameId))
     ' the familiar name of the game, in brackets after ours
     kinds = { "invaders": "Space Shooter", "rpg": "Turn-Based RPG", "trivia": "Trivia", "chess": "Chess", "snake": "Snake", "2048": "Number Merge", "blocks": "Falling Blocks", "bricks": "Brick Breaker", "fly": "Flappy Flyer", "maze": "3D Maze", "echo": "Memory Lights", "pairs": "Memory Match", "mines": "Minesweeper", "boxes": "Sokoban", "lights": "Light Switches", "word": "Word Guess", "four": "Four in a Row", "reversi": "Reversi", "goats": "Crazy Eights", "solitaire": "Klondike", "poker": "Video Poker", "blackjack": "Blackjack", "highlow": "Higher or Lower" }
     big = m.game.title
@@ -146,6 +151,7 @@ sub stopGame()
     m.game = invalid
     m.gCanvas.removeChildrenIndex(m.gCanvas.getChildCount(), 0)
     m.gGroup.visible = false
+    m.top.findNode("gBack").visible = false
     m.mode = "dashboard"
     m.keys.setFocus(true)
     fetchScreen()
@@ -156,12 +162,17 @@ end sub
 sub gameSync()
     g = m.game
     if g = invalid then return
+    for each name in g.noise
+        sound(name)
+    end for
+    g.noise = []
     sc = m.top.findNode("gScore")
     if sc.text <> g.scoreText then sc.text = g.scoreText
     if g.over = true and not m.gEnded then
         m.gEnded = true
         m.gTimer.control = "stop"
         m.gSpeed = 0
+        if g.won = true or g.nextLevel <> invalid then sound("win") else sound("lose")
         again = "OK" + Chr(10) + "Play again"
         if g.nextLevel <> invalid then again = "OK" + Chr(10) + "Next level"
         gamePanel(g.overText, again + Chr(10) + Chr(10) + "Back" + Chr(10) + "Leave", g.won = true or g.nextLevel <> invalid)
@@ -202,6 +213,44 @@ sub gamePanel(big as String, small as String, good = false as Boolean)
     m.top.findNode("gNews").translation = [x, 0]
     m.top.findNode("gPanel").visible = true
 end sub
+
+' ---------- sounds: WAV files on the hub (/sounds/<name>.wav), at most four at a time ----------
+
+' Fetches them ahead of time: a sound that isn't there yet stays silent
+sub soundsReady(names as Object)
+    for each name in names
+        if m.sounds[name] = invalid then
+            n = m.top.createChild("SoundEffect")
+            n.volume = 45
+            n.uri = m.top.server + "/sounds/" + name + ".wav"
+            m.sounds[name] = n
+        end if
+    end for
+end sub
+
+sub sound(name as String, volume = 45 as Integer)
+    n = m.sounds[name]
+    if n = invalid then
+        soundsReady([name])
+        return
+    end if
+    if n.volume <> volume then n.volume = volume
+    n.control = "play"
+end sub
+
+function gameSounds(id as String) as Object
+    a = {
+        "invaders": ["pop", "squawk", "splat", "crash", "crow", "oink", "harp", "land"], "fly": ["flap", "pass", "bonk", "crow"],
+        "snake": ["quack", "bonk"], "blocks": ["land", "lines", "tick"], "bricks": ["bounce", "crack", "baa"],
+        "maze": ["step"], "echo": ["quack", "oink", "moo", "baa"], "2048": ["merge", "push"], "mines": ["dig", "spray"],
+        "boxes": ["push", "step"], "pairs": ["flip", "right", "wrong"], "word": ["right", "wrong"], "lights": ["tap"],
+        "four": ["land"], "reversi": ["flip"], "goats": ["flip", "shuffle", "baa"], "solitaire": ["flip", "shuffle"],
+        "poker": ["flip", "shuffle", "right"], "blackjack": ["flip", "shuffle"], "highlow": ["flip", "right", "shuffle"],
+        "trivia": ["right", "wrong", "cluck"], "rpg": ["hit", "cluck"]
+    }[id]
+    if a = invalid then return []
+    return a
+end function
 
 sub onGameTick()
     if m.mode <> "game" or m.game = invalid or m.gPaused or m.gEnded then return
@@ -255,6 +304,10 @@ function gameKey(key as String, press as Boolean) as Boolean
     end if
     m.game.held = key
     m.game.key(key)
+    ' quiet games click along with the remote, unless the game made its own noise
+    if m.game <> invalid and m.game.noise.Count() = 0 and m.game.speed = 0 then
+        if key = "OK" then m.game.noise.Push("tap") else m.game.noise.Push("tick")
+    end if
     gameSync()
     return true
 end function

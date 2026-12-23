@@ -103,6 +103,7 @@
                 <LabelList id="bMenuList" translation="[590,250]" itemSize="[740,58]" numRows="10" vertFocusAnimationStyle="floatingFocus" />
             </Group>
         </Group>
+        <Rectangle id="gBack" color="0x000000FF" width="1920" height="1080" visible="false" />
         <Group id="game" visible="false">
             <Poster uri="libpkg:/images/farm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
             <Label id="gTitle" translation="[96,50]" width="1050">
@@ -146,23 +147,66 @@
             <Poster id="dB" translation="[96,0]" width="1728" height="1080" loadDisplayMode="scaleToFill" />
             <Poster id="dC" translation="[96,0]" width="1728" height="1080" loadDisplayMode="scaleToFill" />
             <Group id="dTitle">
-                <Poster id="dArt" translation="[320,40]" width="1280" height="800" uri="libpkg:/images/doom-title.png" />
-                <Label translation="[0,70]" width="1920" horizAlign="center" color="0xF2C94CFF" text="BARNYARD DOOM">
-                    <Font role="font" uri="font:BoldSystemFontFile" size="96" />
+                <Rectangle color="0x1A0D0AFF" width="1920" height="1080" />
+                <Poster id="dArt" translation="[60,130]" width="900" height="562" uri="libpkg:/images/doom-title.png" />
+                <Label translation="[0,28]" width="1920" horizAlign="center" color="0xF2C94CFF" text="BARNYARD DOOM">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="76" />
                 </Label>
-                <Label translation="[0,872]" width="1920" horizAlign="center" color="0xFFFFFFFF" text="Arrows: walk and turn     OK: shoot     Walk into doors to open them">
-                    <Font role="font" uri="font:BoldSystemFontFile" size="38" />
+                <Label translation="[1000,130]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="Up / Down">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
                 </Label>
-                <Label translation="[0,930]" width="1920" horizAlign="center" color="0xFFFFFFFF" text="Rewind / Fast forward: sidestep     Star: next weapon     Back: leave">
-                    <Font role="font" uri="font:BoldSystemFontFile" size="38" />
+                <Label translation="[1400,130]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Walk forward and back">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
                 </Label>
+                <Label translation="[1000,200]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="Left / Right">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+                </Label>
+                <Label translation="[1400,200]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Turn">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
+                </Label>
+                <Label translation="[1000,270]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="OK">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+                </Label>
+                <Label translation="[1400,270]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Shoot">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
+                </Label>
+                <Label translation="[1000,340]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="Play">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+                </Label>
+                <Label translation="[1400,340]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Open doors, press switches">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
+                </Label>
+                <Label translation="[1000,410]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="Replay + Left / Right">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+                </Label>
+                <Label translation="[1400,410]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Sidestep (hold Replay)">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
+                </Label>
+                <Label translation="[1000,480]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="Rewind / Fast forward">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+                </Label>
+                <Label translation="[1400,480]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Sidestep with one thumb">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
+                </Label>
+                <Label translation="[1000,550]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="* (star)">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+                </Label>
+                <Label translation="[1400,550]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Next weapon">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
+                </Label>
+                <Label translation="[1000,620]" width="400" height="60" vertAlign="center" color="0xF2C94CFF" text="Back">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+                </Label>
+                <Label translation="[1400,620]" width="500" height="60" vertAlign="center" color="0xFFFFFFFF" text="Leave; your game waits 15 minutes">
+                    <Font role="font" uri="font:SystemFontFile" size="30" />
+                </Label>
+                <Group id="dRows" translation="[510,726]" />
             </Group>
             <Label id="dSay" translation="[96,1000]" width="1728" horizAlign="center" color="0xF2C94CFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="44" />
             </Label>
         </Group>
         <Timer id="dTimer" repeat="false" duration="0.4" />
-        <Timer id="dGo" repeat="false" duration="3" />
         <Timer id="dWatch" repeat="true" duration="0.3" />
         <Timer id="dStats" repeat="true" duration="5" />
         <Rectangle id="keyCatcher" width="1" height="1" color="0x00000000" focusable="true" />

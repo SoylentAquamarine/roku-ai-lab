@@ -17,7 +17,7 @@ POST /api/preview/<site>       screenshots a configured site for the TV (preview
 POST /api/ups/<name>           another machine's UPS readings (ups/ups_push.py)
 POST /api/ai-services/<name>   an AI service's plan / usage, merged into ai-services/<name>.json (usage/claude_usage.py)
 GET  /api/lights/login         is the hub signed in to Roku for the lights?   POST /api/lights/forget  sign out
-POST /api/doom/start           starts Doom for one TV (game_doom.py) -> {"port"}
+POST /api/doom/start           Doom for one TV (game_doom.py): {"player", "look"} -> {"playing"}; {"player", "episode", "skill"} -> {"port"}
 POST /api/games/<game>/<cmd>   games that run on the hub, shared by every TV and phone (game_hub.py)
 GET  /play/                    the same games on a phone
 *    /api/browser/*, /browser/frame.jpg   passed through to the browser service (browser/browser_service.py)
@@ -122,7 +122,7 @@ def clean_bookmarks(items):
 class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         # card and dungeon pictures never change: the TV may keep them for a day
-        self.send_header("Cache-Control", "max-age=86400" if self.path.startswith(("/cards/", "/tiles/")) else "no-store")
+        self.send_header("Cache-Control", "max-age=86400" if self.path.startswith(("/cards/", "/tiles/", "/sounds/")) else "no-store")
         super().end_headers()
 
     def send_json(self, code, obj):
@@ -257,7 +257,7 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
         if path == "/api/doom/start":              # a Doom of your own; the TV gets its pictures from the port in the answer
             import game_doom
             try:
-                return self.send_json(200, game_doom.start(str(self.body_json().get("player", ""))[:80]))
+                return self.send_json(200, game_doom.start(self.body_json()))
             except (ValueError, OSError) as e:
                 return self.send_json(500, {"ok": False, "error": str(e)})
         if path == "/api/config/full":
