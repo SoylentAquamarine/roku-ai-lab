@@ -11,7 +11,7 @@ It's free, it runs on your own home network, and you can set it up yourself.
 
 > Not made by Roku. "Roku" is a trademark of Roku, Inc. Only use this on TVs you own.
 
-[![Barnyard Doom on a Roku](images/games/doom-farmer.jpg)](doom.md)
+[![Barnyard Doom on a Roku](images/games/doom-farmer.jpg)](doom.html)
 
 ## How does it work?
 
