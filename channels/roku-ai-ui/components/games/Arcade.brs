@@ -308,8 +308,10 @@ sub brStart()
     m.bat = 860 : m.batW = 220
     m.batNode = gPic(m.canvas, m.bat, 924, m.batW, 44, "nest", "0xFFFFFFFF")
     m.ballNode = gPic(m.canvas, 0, 0, 52, 48, "farm-9", "0xFFFFFFFF")
-    if m.lives = invalid then m.lives = 3
-    m.points = 0
+    m.lives = 3 : m.points = 0
+    if m.carry <> invalid then
+        m.lives = m.carry.lives : m.points = m.carry.points
+    end if
     m.stuck = true
     m.vx = 7.0 : m.vy = -13.0
     m.status()
@@ -378,6 +380,7 @@ sub brTick()
         if m.bricks.Count() = 0 then
             m.over = true
             m.overText = "Level " + m.level.ToStr() + " cleared"
+            m.carry = { lives: m.lives, points: m.points }
             m.nextLevel = m.level + 1
             return
         end if
@@ -395,42 +398,131 @@ sub brTick()
 end sub
 
 ' ==================== Coop Invaders ====================
+' The classic rules: 55 hens march side to side and step down at each edge, and speed up as there are fewer of them.
+' One shot at a time, hay barricades that crumble under eggs and corn, a flying pig worth bonus points, an extra
+' tractor at 1500. Every wave is SPEEDUP times faster than the one before and starts a step lower.
 function alNew() as Object
-    return { title: "Coop Invaders", hint: "Left / Right drive   ·   OK fires corn   ·   Mind the eggs", start: alStart, key: alKey, tick: alTick, status: alStatus, shoot: alShoot }
+    return { title: "Coop Invaders", hint: "Left / Right drive   ·   OK fires corn   ·   Hide behind the hay", start: alStart, key: alKey, tick: alTick, status: alStatus, shoot: alShoot, wave: alWave, hay: alHay, crumble: alCrumble, score: alScore, lose: alLose }
 end function
 
 sub alStart()
+    ' ----- the difficulty curve: change these to taste -----
+    m.CRAWL = 0.7          ' speed of a full flock in wave 1 (pixels per tick, 25 ticks a second)
+    m.TOP = 4.5            ' the fastest it gets in wave 1
+    m.SPEEDUP = 1.12       ' each wave is this much faster
     gRect(m.canvas, 0, 120, 1920, 860, "0x0B1020A0")
     gRect(m.canvas, 0, 966, 1920, 14, "0x4C8A3FFF")
-    m.gang = m.canvas.createChild("Group")
-    m.aliens = []
-    for r = 0 to 3
-        for c = 0 to 9
-            m.aliens.Push({ x: c * 110, y: r * 84, node: gPic(m.gang, c * 110 - 6, r * 84 - 6, 84, 76, "hen-" + ((r + m.level - 1) mod 4).ToStr(), "0xFFFFFFFF") })
-        end for
-    end for
-    m.gx = 200 : m.gy = 150 : m.gdir = 1
+    m.lives = 3 : m.points = 0 : m.bonus = false : m.wait = 0
     m.ship = 920
     m.shipNode = gPic(m.canvas, m.ship, 900, 84, 66, "tractor", "0xFFFFFFFF")
+    m.pig = gPic(m.canvas, -200, 126, 96, 72, "fly-up", "0xFFFFFFFF")
+    m.pigX = -999 : m.pigDir = 1 : m.pigWait = 500
+    m.big = gText(m.canvas, 460, 640, 1000, 90, "", 64, "0xF2C94CFF")
+    m.stack = m.canvas.createChild("Group")
     m.shots = [] : m.bombs = []
-    m.lives = 3 : m.points = 0 : m.wait = 0 : m.safe = 0
-    m.status()
+    m.wave()
     m.speed = 0.04
 end sub
+
+' A new wave: hens back in five rows, fresh barricades, the score and tractors stay
+sub alWave()
+    if m.gang <> invalid then m.canvas.removeChild(m.gang)
+    m.gang = m.canvas.createChild("Group")
+    for each b in m.bombs
+        m.canvas.removeChild(b.node)
+    end for
+    for each b in m.shots
+        m.canvas.removeChild(b.node)
+    end for
+    m.bombs = [] : m.shots = [] : m.aliens = []
+    pics = [0, 1, 1, 2, 3]
+    worth = [30, 20, 20, 10, 10]
+    for r = 0 to 4
+        for c = 0 to 10
+            pic = "hen-" + ((pics[r] + m.level - 1) mod 4).ToStr()
+            m.aliens.Push({ x: c * 104, y: r * 78, worth: worth[r], node: gPic(m.gang, c * 104 - 6, r * 78 - 6, 84, 76, pic, "0xFFFFFFFF") })
+        end for
+    end for
+    low = m.level - 1
+    if low > 5 then low = 5
+    m.gx = 120.0 : m.gy = 204.0 + low * 26 : m.gdir = 1
+    m.gang.translation = [m.gx, m.gy]
+    m.faster = 1.0
+    for i = 2 to m.level
+        m.faster = m.faster * m.SPEEDUP
+    end for
+    m.hay()
+    m.safe = 0
+    m.rest = 40
+    m.big.text = "Wave " + m.level.ToStr()
+    m.status()
+end sub
+
+' Four barricades, each a stack of small hay blocks with a doorway underneath
+sub alHay()
+    m.stack.removeChildrenIndex(m.stack.getChildCount(), 0)
+    m.blocks = {}
+    shape = [".XXXXXX.", "XXXXXXXX", "XXXXXXXX", "XXX..XXX", "XX....XX"]
+    tones = ["0xE8C04AFF", "0xD9AE3BFF", "0xF0CE62FF"]
+    for n = 0 to 3
+        for r = 0 to 4
+            for c = 0 to 7
+                if Mid(shape[r], c + 1, 1) = "X" then
+                    x = 262 + n * 400 + c * 24 : y = 744 + r * 24
+                    m.blocks[(x \ 24).ToStr() + "," + (y \ 24).ToStr()] = gRect(m.stack, (x \ 24) * 24, (y \ 24) * 24, 23, 23, tones[(r * 5 + c * 3) mod 3])
+                end if
+            end for
+        end for
+    end for
+end sub
+
+' Something at (x, y) hits the hay? Knocks out that block and, usually, one beside it.
+function alCrumble(x as Float, y as Float) as Boolean
+    c = Int(x / 24) : r = Int(y / 24)
+    k = c.ToStr() + "," + r.ToStr()
+    if not m.blocks.DoesExist(k) then return false
+    m.stack.removeChild(m.blocks[k])
+    m.blocks.Delete(k)
+    side = [[1, 0], [-1, 0], [0, 1], [0, -1]][Rnd(4) - 1]
+    k = (c + side[0]).ToStr() + "," + (r + side[1]).ToStr()
+    if m.blocks.DoesExist(k) then
+        m.stack.removeChild(m.blocks[k])
+        m.blocks.Delete(k)
+    end if
+    return true
+end function
 
 sub alStatus()
     m.scoreText = "Wave " + m.level.ToStr() + "   ·   Score " + m.points.ToStr() + "   ·   Tractors " + m.lives.ToStr()
 end sub
 
+sub alScore(n as Integer)
+    m.points = m.points + n
+    if m.points >= 1500 and not m.bonus then
+        m.bonus = true
+        m.lives = m.lives + 1
+    end if
+    m.status()
+end sub
+
 sub alShoot()
-    if m.wait > 0 or m.shots.Count() > 3 then return
-    m.wait = 7
+    if m.wait > 0 or m.rest > 0 or m.shots.Count() > 0 then return
+    m.wait = 5
     m.shots.Push({ x: m.ship + 39, y: 880, node: gRect(m.canvas, m.ship + 39, 880, 6, 26, "0xF2C94CFF") })
 end sub
 
 sub alKey(k as String)
     if k = "OK" then m.shoot()
-    if k = "left" or k = "right" then m.lastWay = k
+end sub
+
+sub alLose()
+    m.lives = m.lives - 1
+    m.safe = 50
+    m.status()
+    if m.lives <= 0 then
+        m.over = true
+        m.overText = "Out of tractors  ·  Score " + m.points.ToStr()
+    end if
 end sub
 
 sub alTick()
@@ -445,14 +537,23 @@ sub alTick()
     if m.ship < 40 then m.ship = 40
     if m.ship > 1796 then m.ship = 1796
     m.shipNode.translation = [m.ship, 900]
-    ' the whole wave marches together, faster as it gets smaller
+    if m.rest > 0 then                       ' a breath before each wave
+        m.rest = m.rest - 1
+        if m.rest = 0 then m.big.text = ""
+        return
+    end if
+    ' ----- the flock -----
+    n = m.aliens.Count()
     lo = 9999 : hi = -1 : low = 0
     for each a in m.aliens
         if a.x < lo then lo = a.x
         if a.x > hi then hi = a.x
         if a.y > low then low = a.y
     end for
-    m.gx = m.gx + m.gdir * (3 + m.level + (40 - m.aliens.Count()) / 4)
+    v = m.CRAWL * 55 / n                     ' fewer hens, faster hens
+    if v > m.TOP then v = m.TOP
+    v = v * m.faster
+    m.gx = m.gx + m.gdir * v
     if m.gx + hi + 72 > 1860 and m.gdir > 0 then
         m.gdir = -1 : m.gy = m.gy + 26
     else if m.gx + lo < 60 and m.gdir < 0 then
@@ -464,57 +565,106 @@ sub alTick()
         m.overText = "They landed!  Score " + m.points.ToStr()
         return
     end if
-    if m.bombs.Count() < 2 + m.level and Rnd(18) = 1 then
-        a = m.aliens[Rnd(m.aliens.Count()) - 1]
-        m.bombs.Push({ x: m.gx + a.x + 34, y: m.gy + a.y + 60, node: gPic(m.canvas, m.gx + a.x + 24, m.gy + a.y + 60, 28, 32, "egg", "0xFFF6E0FF") })
-    end if
-    for i = m.shots.Count() - 1 to 0 step -1
-        sh = m.shots[i]
-        sh.y = sh.y - 34
-        sh.node.translation = [sh.x, sh.y]
-        gone = (sh.y < 120)
-        for j = m.aliens.Count() - 1 to 0 step -1
-            a = m.aliens[j]
-            ax = m.gx + a.x : ay = m.gy + a.y
-            if not gone and sh.x + 6 > ax and sh.x < ax + 72 and sh.y < ay + 64 and sh.y + 34 > ay then
-                gone = true
-                m.gang.removeChild(a.node)
-                m.aliens.Delete(j)
-                m.points = m.points + 10
-                m.status()
+    if m.gy + low + 64 > 744 then            ' hens trample the hay they walk through
+        for each a in m.aliens
+            if m.gy + a.y + 64 > 744 then
+                m.crumble(m.gx + a.x + 36, m.gy + a.y + 50)
+                m.crumble(m.gx + a.x + 12, m.gy + a.y + 50)
+                m.crumble(m.gx + a.x + 60, m.gy + a.y + 50)
             end if
         end for
+    end if
+    ' ----- eggs: at most three, from the lowest hen of a column; every third one is laid right above the tractor -----
+    if m.bombs.Count() < 3 and Rnd(Int(34 / m.faster) + 4) = 1 then
+        aim = m.aliens[Rnd(n) - 1]
+        if Rnd(3) = 1 then
+            near = 9999
+            for each a in m.aliens
+                d = gAbs(m.gx + a.x - m.ship)
+                if d < near then
+                    near = d
+                    aim = a
+                end if
+            end for
+        end if
+        for each a in m.aliens
+            if a.x = aim.x and a.y > aim.y then aim = a
+        end for
+        ex = m.gx + aim.x + 24 : ey = m.gy + aim.y + 60
+        m.bombs.Push({ x: ex + 10, y: ey, node: gPic(m.canvas, ex, ey, 28, 32, "egg", "0xFFF6E0FF") })
+    end if
+    ' ----- the flying pig -----
+    if m.pigX < -500 then
+        m.pigWait = m.pigWait - 1
+        if m.pigWait <= 0 and n > 7 then
+            m.pigDir = 1 : m.pigX = -100
+            if Rnd(2) = 1 then
+                m.pigDir = -1 : m.pigX = 1930
+            end if
+        end if
+    else
+        m.pigX = m.pigX + m.pigDir * 6
+        if m.pigX < -110 or m.pigX > 1940 then
+            m.pigX = -999 : m.pigWait = 500 + Rnd(250)
+        end if
+        m.pig.translation = [m.pigX, 126]
+    end if
+    ' ----- corn -----
+    if m.shots.Count() > 0 then
+        sh = m.shots[0]
+        sh.y = sh.y - 36
+        sh.node.translation = [sh.x, sh.y]
+        gone = (sh.y < 120)
+        if not gone and sh.y < 880 then gone = m.crumble(sh.x + 3, sh.y + 24)
+        if not gone then gone = m.crumble(sh.x + 3, sh.y + 6)
+        if not gone and m.pigX > -500 and sh.y < 196 and sh.x > m.pigX and sh.x < m.pigX + 96 then
+            gone = true
+            prize = [50, 100, 150, 300][Rnd(4) - 1]
+            m.score(prize)
+            m.pigX = -999 : m.pigWait = 500 + Rnd(250)
+            m.pig.translation = [-200, 126]
+        end if
+        if not gone then
+            for j = n - 1 to 0 step -1
+                a = m.aliens[j]
+                ax = m.gx + a.x : ay = m.gy + a.y
+                if sh.x + 6 > ax and sh.x < ax + 72 and sh.y < ay + 64 and sh.y + 36 > ay then
+                    gone = true
+                    m.gang.removeChild(a.node)
+                    m.aliens.Delete(j)
+                    m.score(a.worth)
+                    exit for
+                end if
+            end for
+        end if
         if gone then
             m.canvas.removeChild(sh.node)
-            m.shots.Delete(i)
+            m.shots = []
         end if
-    end for
+    end if
     if m.aliens.Count() = 0 then
-        m.over = true
-        m.overText = "Wave " + m.level.ToStr() + " beaten"
-        m.nextLevel = m.level + 1
+        m.level = m.level + 1
+        m.wave()
         return
     end if
+    ' ----- falling eggs -----
+    drop = 7 * m.faster
+    if n < 9 then drop = drop * 1.25
+    if drop > 16 then drop = 16
     for i = m.bombs.Count() - 1 to 0 step -1
         b = m.bombs[i]
-        b.y = b.y + 12 + m.level
+        b.y = b.y + drop
         b.node.translation = [b.x - 10, b.y]
-        gone = (b.y > 970)
-        if m.safe = 0 and b.y > 890 and b.y < 960 and b.x + 8 > m.ship + 8 and b.x < m.ship + 76 then
+        gone = (b.y > 940) or m.crumble(b.x + 4, b.y + 28)
+        if m.safe = 0 and b.y > 880 and b.y < 960 and b.x + 12 > m.ship + 8 and b.x < m.ship + 76 then
             gone = true
-            m.lives = m.lives - 1
-            m.safe = 40
-            m.status()
+            m.lose()
         end if
         if gone then
             m.canvas.removeChild(b.node)
             m.bombs.Delete(i)
         end if
     end for
-    if m.lives <= 0 then
-        m.over = true
-        m.overText = "Out of tractors  ·  Score " + m.points.ToStr()
-    end if
 end sub
 
 ' ==================== When Pigs Fly (one button) ====================

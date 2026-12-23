@@ -91,3 +91,7 @@ Format: **date | device and Roku OS | what we tried | what happened**
 
 **2026-12-23 | hub on Arch Linux | Finding a device by name**
 - The hub has no mDNS service running, so `batocera.local` didn't resolve. `hubutil.lookup_local()` asks the network itself (one multicast DNS question) and got the address in 0.03 s. Swap controllers uses it, so a new address no longer breaks the button. Tested: the lookup and the SSH login; a full swap from the TV is untested.
+
+**2026-12-23 12:55 | Philips Roku TV, Roku OS 16.0.4 | First games on a real TV**
+- Coop Invaders, Cluck and Dagger, Pecking Order, Duck Parade, 2048 Eggs and Egg Crate opened on the TV from the hub's library, no sideload. Tested by the owner.
+- Barnyard Chess froze the app. Likely cause: `if node.color <> "0x..."`. A real Roku gives a node's colour back as a number and stops on the comparison; the simulator gives back text, so it passed there. Fixed by keeping the colours in an array. **Never compare a node's colour with a string.**

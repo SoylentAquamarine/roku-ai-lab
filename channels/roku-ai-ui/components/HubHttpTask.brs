@@ -39,6 +39,7 @@ function request(url as String) as Object
     if not started then return { code: -1, body: "couldn't start the request" }
     waitMs = 10000
     if m.top.method = "POST" then waitMs = 60000
+    if m.top.seconds > 0 then waitMs = m.top.seconds * 1000
     msg = wait(waitMs, port)
     if type(msg) = "roUrlEvent" then
         code = msg.GetResponseCode()

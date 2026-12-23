@@ -3,7 +3,8 @@
 '   key(k)             a remote key was pressed (up down left right OK, fastforward, rewind, options)
 '   tick()             called every m.speed seconds (0 = no timer)
 '   data(d)            an answer from the hub (games that run on the hub set m.ask = {cmd, args} to send something)
-' and sets fields the host reads after every call: scoreText, over (true = finished), overText, nextLevel, held.
+' and sets fields the host reads after every call: scoreText, over (true = finished), overText, nextLevel, held, carry (kept for
+' the next level).
 ' The same keys work everywhere: Back leaves, Play pauses, Instant Replay restarts, OK plays again after the end.
 ' Nothing is saved: leaving a game throws it away.
 
@@ -52,7 +53,8 @@ sub startGame(id as String)
     newGame()
 end sub
 
-sub newGame()
+' carry: whatever the last level left in its "carry" field (score, lives...), or invalid for a fresh start
+sub newGame(carry = invalid as Dynamic)
     m.gTimer.control = "stop"
     m.gSpeed = 0
     m.gPaused = false
@@ -69,6 +71,7 @@ sub newGame()
     end if
     m.game.canvas = m.gCanvas
     m.game.level = m.gLevel
+    m.game.carry = carry
     m.game.held = ""
     m.game.over = false
     m.game.speed = 0
@@ -152,8 +155,12 @@ function gameKey(key as String, press as Boolean) as Boolean
     if m.gEnded then
         if key = "OK" or key = "replay" then
             m.gLevel = 1
-            if m.game.nextLevel <> invalid and key = "OK" then m.gLevel = m.game.nextLevel
-            newGame()
+            kept = invalid
+            if m.game.nextLevel <> invalid and key = "OK" then
+                m.gLevel = m.game.nextLevel
+                kept = m.game.carry
+            end if
+            newGame(kept)
         end if
         return true
     end if
@@ -194,6 +201,7 @@ sub gameSend(ask as Object)
     t.method = "POST"
     t.url = m.top.server + "/api/games/" + m.gameId + "/" + ask.cmd
     t.body = FormatJson(args)
+    t.seconds = 10
     if ask.cmd = "leave" then
         m.gLeave = t                     ' nobody waits for this answer
     else

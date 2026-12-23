@@ -134,7 +134,7 @@ end function
 
 sub chStart()
     m.sz = 104 : m.x0 = 544 : m.y0 = 134
-    m.sq = [] : m.pcs = [] : m.shown = gFill(64, "")
+    m.sq = [] : m.pcs = [] : m.shown = gFill(64, "") : m.tint = gFill(64, "")
     for i = 0 to 63
         x = m.x0 + (i mod 8) * m.sz : y = m.y0 + (i \ 8) * m.sz
         m.sq.Push(gRect(m.canvas, x, y, m.sz, m.sz, "0x000000FF"))
@@ -176,7 +176,10 @@ sub chPaint()
         c = "0xB98A52FF"
         if ((i mod 8) + (i \ 8)) mod 2 = 1 then c = "0x6B4A2FFF"
         if marks.DoesExist(name) then c = marks[name]
-        if m.sq[i].color <> c then m.sq[i].color = c
+        if m.tint[i] <> c then           ' (a real Roku gives node colours back as numbers, so remember them here)
+            m.tint[i] = c
+            m.sq[i].color = c
+        end if
         k = i
         if m.you = "b" then k = 63 - i
         p = "."

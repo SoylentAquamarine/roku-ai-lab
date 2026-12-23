@@ -6,6 +6,7 @@
         <field id="fallbackUrl" type="string" />
         <field id="method" type="string" value="GET" />
         <field id="body" type="string" />
+        <field id="seconds" type="integer" value="0" />
         <field id="note" type="string" />
         <field id="result" type="assocarray" />
     </interface>
