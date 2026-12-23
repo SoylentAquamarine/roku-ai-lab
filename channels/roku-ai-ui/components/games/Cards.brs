@@ -78,6 +78,7 @@ sub hlKey(k as String)
     m.say.text = "Right!"
     if m.deck.Count() = 0 then
         m.over = true
+        m.won = true
         m.overText = "The whole deck!  You're a wise old hen"
         return
     end if
@@ -340,6 +341,7 @@ sub slPaint()
     m.scoreText = "Home " + n.ToStr() + " of 52   ·   Moves " + m.moves.ToStr()
     if n = 52 then
         m.over = true
+        m.won = true
         m.overText = "All home in " + m.moves.ToStr() + " moves!"
     end if
 end sub

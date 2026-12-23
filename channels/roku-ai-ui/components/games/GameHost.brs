@@ -114,7 +114,7 @@ sub newGame(carry = invalid as Dynamic)
     m.game.scoreText = ""
     m.game.ask = invalid
     ' the familiar name of the game, in brackets after ours
-    kinds = { "invaders": "Space Shooter", "rpg": "Turn-Based RPG", "trivia": "Trivia", "chess": "Chess", "snake": "Snake", "2048": "Number Merge", "blocks": "Falling Blocks", "bricks": "Brick Breaker", "fly": "Flappy Flyer", "maze": "3D Maze", "echo": "Memory Lights", "pairs": "Memory Match", "mines": "Minesweeper", "boxes": "Sokoban", "lights": "Light Switch Puzzle", "word": "Word Guess", "four": "Four in a Row", "reversi": "Reversi", "goats": "Crazy Eights", "solitaire": "Klondike", "poker": "Video Poker", "blackjack": "Blackjack", "highlow": "Higher or Lower" }
+    kinds = { "invaders": "Space Shooter", "rpg": "Turn-Based RPG", "trivia": "Trivia", "chess": "Chess", "snake": "Snake", "2048": "Number Merge", "blocks": "Falling Blocks", "bricks": "Brick Breaker", "fly": "Flappy Flyer", "maze": "3D Maze", "echo": "Memory Lights", "pairs": "Memory Match", "mines": "Minesweeper", "boxes": "Sokoban", "lights": "Light Switches", "word": "Word Guess", "four": "Four in a Row", "reversi": "Reversi", "goats": "Crazy Eights", "solitaire": "Klondike", "poker": "Video Poker", "blackjack": "Blackjack", "highlow": "Higher or Lower" }
     big = m.game.title
     if kinds[m.gameId] <> invalid then big = big + "  (" + kinds[m.gameId] + ")"
     m.top.findNode("gTitle").text = big
@@ -151,9 +151,9 @@ sub gameSync()
         m.gEnded = true
         m.gTimer.control = "stop"
         m.gSpeed = 0
-        again = "OK: play again"
-        if g.nextLevel <> invalid then again = "OK: next level"
-        gamePanel(g.overText, again + "   ·   Back: leave")
+        again = "OK" + Chr(10) + "Play again"
+        if g.nextLevel <> invalid then again = "OK" + Chr(10) + "Next level"
+        gamePanel(g.overText, again + Chr(10) + Chr(10) + "Back" + Chr(10) + "Leave", g.won = true or g.nextLevel <> invalid)
         return
     end if
     if m.gEnded or m.gPaused then return
@@ -172,9 +172,23 @@ sub gameSync()
     end if
 end sub
 
-sub gamePanel(big as String, small as String)
+' Who brings the news in each game, when it's lost or finished; good news comes from the hen
+function gameMessenger(id as String, good as Boolean) as String
+    if good then return "farm-0"
+    who = { "four": "farm-8", "reversi": "farm-6", "mines": "skunk", "blackjack": "farm-3", "word": "owl", "snake": "farm-10" }
+    who.Append({ "bricks": "farm-9", "invaders": "hen-0", "fly": "farm-8", "maze": "farm-11", "boxes": "farm-1", "poker": "farm-3" })
+    if who[id] <> invalid then return who[id]
+    return "farm-9"
+end function
+
+sub gamePanel(big as String, small as String, good = false as Boolean)
     m.top.findNode("gPanelBig").text = big
     m.top.findNode("gPanelSmall").text = small
+    m.top.findNode("gMessenger").uri = "libpkg:/images/" + gameMessenger(m.gameId, good) + ".png"
+    ' blackjack hands start at the left edge, so there the news comes from the right
+    x = 0
+    if m.gameId = "blackjack" then x = 1284
+    m.top.findNode("gNews").translation = [x, 0]
     m.top.findNode("gPanel").visible = true
 end sub
 
@@ -219,7 +233,7 @@ function gameKey(key as String, press as Boolean) as Boolean
             if m.gPaused then
                 m.gTimer.control = "stop"
                 m.gSpeed = 0
-                gamePanel("Paused", "OK: go on   ·   Replay: restart   ·   Back: leave")
+                gamePanel("Taking a break", "OK: go on" + Chr(10) + "Replay: restart" + Chr(10) + "Back: leave", true)
             else
                 m.top.findNode("gPanel").visible = false
                 gameSync()

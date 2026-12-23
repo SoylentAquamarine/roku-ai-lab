@@ -385,6 +385,11 @@ def live_buttons(buttons):
         btn = {"id": b["id"], "label": b["label"]}
         if b.get("detail"):
             btn["detail"] = b["detail"]   # a short line under the tile's name on the TV
+        if b["id"] == "menu:games" and not b.get("pics"):
+            b.update(pics=["farm-5", "farm-0"], tint="0x8A2F28FF")
+        for k in ("pics", "tint"):          # pictures and a colour for the tile
+            if b.get(k):
+                btn[k] = b[k]
         if b.get("color"):
             btn["color"] = b["color"]   # ok / warn / bad = green / yellow / red text on the TV
         out.append(btn)
@@ -406,33 +411,55 @@ def default_help_menu():
                        + (f"{hub}/setup/" if hub else "http://HUB:8090/setup/") + ". Changes reach the TV within a minute."}
 
 
-GAMES = [("invaders", "Coop Invaders", "(Space Shooter)"), ("rpg", "Cluck and Dagger", "(Turn-Based RPG)"),
-         ("trivia", "Pecking Order", "(Trivia)"), ("chess", "Barnyard Chess", "(Chess)"),
-         ("snake", "Duck Parade", "(Snake)"), ("2048", "2048 Eggs", "(Number Merge)"),
-         ("blocks", "Egg Crate", "(Falling Blocks)"), ("bricks", "Barn Buster", "(Brick Breaker)"),
-         ("fly", "When Pigs Fly", "(Flappy Flyer)"), ("maze", "Corn Maze", "(3D Maze)"),
-         ("echo", "Farmer Says", "(Memory Lights)"), ("pairs", "Barn Pairs", "(Memory Match)"),
-         ("mines", "Skunk Patrol", "(Minesweeper)"), ("boxes", "Horse Power", "(Sokoban)"),
-         ("lights", "Bedtime in the Barn", "(Light Switch Puzzle)"), ("word", "Wise Owl Words", "(Word Guess)"),
-         ("four", "Cows and Pigs", "(Four in a Row)"), ("reversi", "Black Sheep", "(Reversi)"),
-         ]
-CARD_GAMES = [("goats", "Crazy Goats", "(Crazy Eights)"), ("solitaire", "Haystack Solitaire", "(Klondike)"),
-              ("poker", "Barn Poker", "(Video Poker)"), ("blackjack", "Foxy 21", "(Blackjack)"),
-              ("highlow", "High Hen, Low Hen", "(Higher or Lower)")]
+# Every game: id, name, familiar name, tile colour, pictures (from channels/roku-ai-ui/images)
+G = {g[0]: g for g in [
+    ("invaders", "Coop Invaders", "Space Shooter", "0x3B3F7AFF", ["hen-2", "egg"]),
+    ("snake", "Duck Parade", "Snake", "0x2F6B3CFF", ["farm-10", "chick"]),
+    ("blocks", "Egg Crate", "Falling Blocks", "0x8A6238FF", ["egg", "chick"]),
+    ("bricks", "Barn Buster", "Brick Breaker", "0x8A2F28FF", ["farm-5", "farm-9"]),
+    ("fly", "When Pigs Fly", "Flappy Flyer", "0x2C6CA0FF", ["fly-up"]),
+    ("maze", "Corn Maze", "3D Maze", "0x5F7A2AFF", ["farm-4", "farm-11"]),
+    ("chess", "Barnyard Chess", "Chess", "0x6B4A2FFF", ["chess-n", "chess-q"]),
+    ("four", "Cows and Pigs", "Four in a Row", "0xA83A30FF", ["farm-11", "farm-8"]),
+    ("reversi", "Black Sheep", "Reversi", "0x4C7A3AFF", ["farm-6"]),
+    ("goats", "Crazy Goats", "Crazy Eights", "0x2F6B4AFF", ["farm-9"]),
+    ("solitaire", "Haystack Solitaire", "Klondike", "0x8A5A1EFF", ["hay", "farm-2"]),
+    ("poker", "Barn Poker", "Video Poker", "0x7A2F3AFF", ["farm-1", "suit-1"]),
+    ("blackjack", "Foxy 21", "Blackjack", "0x2F5A6BFF", ["farm-3"]),
+    ("highlow", "High Hen, Low Hen", "Higher or Lower", "0x6B3F7AFF", ["farm-0", "egg"]),
+    ("2048", "2048 Eggs", "Number Merge", "0x9A6A1EFF", ["egg", "farm-0"]),
+    ("mines", "Skunk Patrol", "Minesweeper", "0x4C8A3FFF", ["skunk", "flag"]),
+    ("boxes", "Horse Power", "Sokoban", "0x5A6B2AFF", ["farm-1", "hay"]),
+    ("lights", "Bedtime in the Barn", "Light Switches", "0x33285AFF", ["farm-11"]),
+    ("pairs", "Barn Pairs", "Memory Match", "0x8A3A4AFF", ["farm-8", "farm-2"]),
+    ("echo", "Farmer Says", "Memory Lights", "0x2C6B73FF", ["farm-6", "farm-10"]),
+    ("word", "Wise Owl Words", "Word Guess", "0x4A3A6BFF", ["owl"]),
+    ("rpg", "Cluck and Dagger", "Turn-Based RPG", "0x5A2A3AFF", ["farm-3", "farm-10"]),
+    ("trivia", "Pecking Order", "Trivia", "0x2F5C7AFF", ["farm-0", "owl"]),
+]}
+SECTIONS = [
+    ("arcade", "Arcade Games", "0x3B3F7AFF", ["hen-2", "tractor"], ["invaders", "snake", "blocks", "bricks", "fly", "maze"]),
+    ("board", "Board Games", "0xA83A30FF", ["farm-11", "farm-8"], ["four", "reversi"]),
+    ("cards", "Card Games", "0x2F6B4AFF", ["farm-3", "suit-1"], ["goats", "solitaire", "poker", "blackjack", "highlow"]),
+    ("puzzles", "Puzzle Games", "0x5A6B2AFF", ["farm-1", "hay"], ["2048", "mines", "boxes", "lights", "pairs", "echo", "word"]),
+    ("together", "Play Together", "0x5A2A3AFF", ["farm-9", "farm-10"], ["rpg", "trivia", "goats"]),
+]
 
 
-def games_menu():
-    """The Games page (button id menu:games) unless config.json defines its own."""
-    tile = lambda g: {"id": f"game:{g[0]}", "label": g[1], "detail": g[2]}
-    return {"title": "Games", "buttons": [{"id": "menu:cards", "label": "Cards", "detail": "Five card games"}] + [tile(g) for g in GAMES]}
-
-
-def cards_menu():
-    """The Cards page (button id menu:cards): the card games and one choice of deck for all of them."""
+def games_menus():
+    """The Games page (menu:games) with one tile per section, and a page per section."""
     import game_cards
+    out = {"games": {"title": "Games", "buttons": [
+        {"id": f"menu:{i}", "label": n, "detail": "On several TVs" if i == "together" else f"{len(g)} games", "tint": t, "pics": p}
+        for i, n, t, p, g in SECTIONS]}}
+    for i, n, _t, _p, games in SECTIONS:
+        out[i] = {"title": n, "buttons": [{"id": f"game:{g}", "label": G[g][1], "detail": f"({G[g][2]})", "tint": G[g][3], "pics": G[g][4]}
+                                          for g in games]}
     deck = {d[0]: d[1] for d in game_cards.DECKS}[game_cards.chosen_deck()]
-    return {"title": "Cards", "buttons": [{"id": f"game:{i}", "label": n, "detail": d} for i, n, d in CARD_GAMES]
-            + [{"id": "game:decks", "label": "Choose the deck", "detail": f"Now: {deck}"}]}
+    out["cards"]["buttons"].append({"id": "game:decks", "label": "Choose the deck", "detail": f"Now: {deck}", "tint": "0x35506BFF",
+                                    "pics": ["suit-0", "suit-2"]})
+    out["together"]["message"] = "Open the same game on another Roku, or the hub's /play/ page on a phone."
+    return out
 
 
 def help_page(now):
@@ -541,8 +568,8 @@ def main():
         write_screen(name, page)
     menus = dict(CFG.get("menus", {}))
     menus.setdefault("help", default_help_menu())
-    menus.setdefault("games", games_menu())
-    menus.setdefault("cards", cards_menu())
+    for name, menu in games_menus().items():
+        menus.setdefault(name, menu)
     for name, menu in dev_menus.items():
         menus.setdefault(name, menu)
     import ai_services   # paid AI subscriptions (menu:ai-services), one JSON file per service

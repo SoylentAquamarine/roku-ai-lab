@@ -7,7 +7,7 @@ function snNew() as Object
 end function
 
 sub snStart()
-    m.w = 32 : m.h = 17 : m.sz = 48 : m.x0 = 192 : m.y0 = 138
+    m.w = 26 : m.h = 17 : m.sz = 48 : m.x0 = 336 : m.y0 = 138
     gRect(m.canvas, m.x0 - 8, m.y0 - 8, m.w * m.sz + 16, m.h * m.sz + 16, "0x7A5433FF")
     gRect(m.canvas, m.x0, m.y0, m.w * m.sz, m.h * m.sz, "0x33502CFF")
     m.used = {}

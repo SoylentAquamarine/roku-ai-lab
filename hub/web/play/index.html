@@ -20,7 +20,7 @@ input{background:#1c2a3a}button:active{background:#3fb950}button.back{background
 </style></head><body><main id="app"></main>
 <script>
 const $ = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const app = document.getElementById("app"), GAMES = { rpg: "Cluck and Dagger", trivia: "Pecking Order", chess: "Barnyard Chess", goats: "Crazy Goats" };
+const app = document.getElementById("app"), GAMES = { rpg: "Cluck and Dagger", trivia: "Pecking Order", goats: "Crazy Goats" };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("play") || "{}"); } catch (e) {}
 const me = mem.id || "phone-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
 let nick = mem.nick || "", game = "", view = null, from = "", timer = 0, drawn = "";

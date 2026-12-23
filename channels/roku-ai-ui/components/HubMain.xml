@@ -118,14 +118,24 @@
             <Label id="gHint" translation="[60,1028]" width="1800" horizAlign="center" color="0xFFFFFFFF">
                 <Font role="font" uri="font:SystemFontFile" size="29" />
             </Label>
-            <Group id="gPanel" translation="[410,420]" visible="false">
-                <Rectangle width="1100" height="230" color="0xE8C04AFF" />
-                <Rectangle width="1092" height="222" translation="[4,4]" color="0x3A2A1CFF" />
-                <Label id="gPanelBig" translation="[30,40]" width="1040" horizAlign="center">
-                    <Font role="font" uri="font:BoldSystemFontFile" size="50" />
-                </Label>
-                <Label id="gPanelSmall" translation="[30,140]" width="1040" horizAlign="center" color="0xF3DDB3FF">
-                    <Font role="font" uri="font:SystemFontFile" size="32" />
+            <!-- the end of a game (and pause): an animal brings the news on the left, a wooden sign on the right says
+                 what to press; the board stays in view between them -->
+            <Group id="gPanel" visible="false">
+                <Group id="gNews">
+                    <Poster uri="libpkg:/images/tile.9.png" translation="[10,366]" width="300" height="300" blendColor="0x2B1B10FF" />
+                    <Poster uri="libpkg:/images/tile.9.png" translation="[14,370]" width="292" height="292" blendColor="0xFFF6E0FF" />
+                    <Poster uri="libpkg:/images/disc.png" translation="[150,650]" width="44" height="44" blendColor="0xFFF6E0FF" />
+                    <Poster uri="libpkg:/images/disc.png" translation="[176,694]" width="24" height="24" blendColor="0xFFF6E0FF" />
+                    <Label id="gPanelBig" translation="[30,380]" width="260" height="272" horizAlign="center" vertAlign="center" wrap="true" color="0x2B1B10FF">
+                        <Font role="font" uri="font:BoldSystemFontFile" size="38" />
+                    </Label>
+                    <Poster id="gMessenger" translation="[40,722]" width="250" height="225" loadDisplayMode="scaleToFit" />
+                </Group>
+                <Rectangle translation="[1744,600]" width="30" height="376" color="0x5A3B22FF" />
+                <Poster uri="libpkg:/images/tile.9.png" translation="[1610,366]" width="300" height="300" blendColor="0x5A3B22FF" />
+                <Poster uri="libpkg:/images/tile.9.png" translation="[1618,374]" width="284" height="284" blendColor="0x9C6B3CFF" />
+                <Label id="gPanelSmall" translation="[1626,374]" width="268" height="284" horizAlign="center" vertAlign="center" wrap="true" lineSpacing="6" color="0xFFFFFFFF">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="32" />
                 </Label>
             </Group>
         </Group>

@@ -134,7 +134,7 @@ sub layout(cards as Dynamic, buttons as Dynamic, controls as Dynamic)
     used = {}
     for each b in buttons
         id = s(b.id)
-        t = { id: id, label: s(b.label), detail: s(b.detail), accent: colorOf(s(b.color)) }
+        t = { id: id, label: s(b.label), detail: s(b.detail), accent: colorOf(s(b.color)), pics: b.pics, tint: s(b.tint) }
         c = byId[id]
         if c <> invalid then
             used[id] = true
@@ -258,6 +258,11 @@ sub drawTiles(tiles as Object, avail as Integer)
     t = m.themes[m.theme]
     m.cols = 4
     if n <= 6 then m.cols = 3
+    pictures = 0
+    for each tile in tiles
+        if tile.pics <> invalid then pictures = pictures + 1
+    end for
+    if pictures = n and n <= 9 then m.cols = 3      ' picture tiles need more room
     gap = 24
     rows = Int((n + m.cols - 1) / m.cols)
     w = Int((m.bodyW - gap * (m.cols - 1)) / m.cols)
@@ -270,15 +275,30 @@ sub drawTiles(tiles as Object, avail as Integer)
         cell.translation = [(i mod m.cols) * (w + gap), Int(i / m.cols) * (h + gap)]
         cell.scaleRotateCenter = [w / 2, h / 2]
         ring = glowNode(cell, w, h, t)
-        panel = panelNode(cell, w, h, t.tile)
+        face = t.tile : hot = t.focus
+        if tile.tint <> "" and m.theme <> "night" then
+            face = tile.tint : hot = tile.tint
+        end if
+        panel = panelNode(cell, w, h, face)
+        textW = w - 64
+        if tile.pics <> invalid and tile.pics.Count() > 0 then textW = w - 64 - tilePics(cell, tile.pics, w, h)
         if tile.accent <> "" then
             bar = cell.createChild("Rectangle")
             bar.translation = [32, 20] : bar.width = 44 : bar.height = 6 : bar.color = tile.accent
         end if
         lbl = cell.createChild("Label")
-        lbl.width = w - 64 : lbl.color = t.text
+        lbl.width = textW : lbl.color = t.text
         lbl.font = font("font:BoldSystemFontFile", 34)
-        if tile.detail <> "" and h < 140 and Len(tile.detail) < 26 then
+        if textW < w - 64 then
+            ' a picture tile: the name on up to two lines, the detail at the bottom
+            lbl.font = font("font:BoldSystemFontFile", 31)
+            lbl.translation = [28, 14] : lbl.height = h - 66 : lbl.vertAlign = "center"
+            lbl.wrap = true : lbl.maxLines = 2
+            det = cell.createChild("Label")
+            det.translation = [28, h - 50] : det.width = textW + 20
+            det.text = tile.detail : det.color = "0xF7E9C8FF" : det.font = font("font:SystemFontFile", 24)
+            if m.theme = "night" then det.color = t.soft
+        else if tile.detail <> "" and h < 140 and Len(tile.detail) < 26 then
             ' a short tile: name and detail on one line each
             lbl.font = font("font:BoldSystemFontFile", 27)
             lbl.translation = [24, Int(h / 2) - 38] : lbl.width = w - 40
@@ -296,11 +316,30 @@ sub drawTiles(tiles as Object, avail as Integer)
             det.text = tile.detail : det.color = t.soft : det.font = font("font:SystemFontFile", 26)
         end if
         lbl.text = tile.label
-        m.tileNodes.Push({ cell: cell, ring: ring, panel: panel, base: t.tile })
+        m.tileNodes.Push({ cell: cell, ring: ring, panel: panel, base: face, hot: hot })
     end for
     if m.focus >= n then m.focus = n - 1
     if m.focus < 0 then m.focus = 0
 end sub
+
+' The pictures on a tile, from the screens' images: a big one on the right and, if there's a second, a small one in
+' front of it. Returns how much room they take.
+function tilePics(cell as Object, pics as Object, w as Integer, h as Integer) as Integer
+    big = h - 34
+    if big > Int(w * 0.42) then big = Int(w * 0.42)
+    places = [[w - big - 14, h - big - 14, big], [w - big - 44, h - Int(big * 0.52) - 10, Int(big * 0.52)]]
+    for i = 0 to pics.Count() - 1
+        if i < 2 then
+            p = cell.createChild("Poster")
+            p.uri = "libpkg:/images/" + pics[i] + ".png"
+            p.loadDisplayMode = "scaleToFit"
+            p.translation = [places[i][0], places[i][1]] : p.width = places[i][2] : p.height = places[i][2]
+            if m.theme = "night" then p.opacity = 0.45
+        end if
+    end for
+    if pics.Count() > 1 then return big + 6
+    return big - 14
+end function
 
 ' The highlighted item grows a little and gets a bright ring and a lighter face; the rest stay flat.
 sub paintFocus()
@@ -337,6 +376,7 @@ sub markFocus(nd as Object, isOn as Boolean, t as Object)
     nd.ring.visible = isOn
     if isOn then
         nd.panel.blendColor = t.focus
+        if nd.hot <> invalid then nd.panel.blendColor = nd.hot
         nd.cell.scale = [1.05, 1.05]
     else
         nd.panel.blendColor = nd.base

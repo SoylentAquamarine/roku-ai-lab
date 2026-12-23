@@ -35,16 +35,20 @@ end function
 function f4Wins(at as Integer) as Boolean
     who = m.g[at] : c0 = at mod 7 : r0 = at \ 7
     for each d in [[1, 0], [0, 1], [1, 1], [1, -1]]
-        n = 1
+        n = 1 : line = [at]
         for each way in [1, -1]
             c = c0 + d[0] * way : r = r0 + d[1] * way
             while c >= 0 and c < 7 and r >= 0 and r < 6 and m.g[r * 7 + c] = who
                 n = n + 1
+                line.Push(r * 7 + c)
                 c = c + d[0] * way : r = r + d[1] * way
                 if n > 7 then exit while
             end while
         end for
-        if n >= 4 then return true
+        if n >= 4 then
+            m.line = line
+            return true
+        end if
     end for
     return false
 end function
@@ -58,7 +62,11 @@ function f4Drop(c as Integer, who as Integer) as Boolean
     m.nodes[at].blendColor = ["", "0x3F6B8FFF", "0x5C7A3AFF"][who]
     if m.wins(at) then
         m.over = true
-        m.overText = ["", "You win!", "The TV wins this one"][who]
+        for each i in m.line                 ' light up the four that did it
+            m.nodes[i].blendColor = "0xF2C94CFF"
+        end for
+        m.won = (who = 1)
+        m.overText = ["", "Four cows! You win!", "Four pigs! We win this one, oink"][who]
     else
         full = true
         for i = 0 to 6
@@ -238,8 +246,9 @@ sub rvAfter(who as Integer)
         m.paint()
         m.over = true
         m.overText = "A draw"
+        m.won = (m.a > m.b)
         if m.a > m.b then m.overText = "You win  " + m.a.ToStr() + " to " + m.b.ToStr()
-        if m.b > m.a then m.overText = "The TV wins  " + m.b.ToStr() + " to " + m.a.ToStr()
+        if m.b > m.a then m.overText = "The black sheep win  " + m.b.ToStr() + " to " + m.a.ToStr()
         return
     end if
     if (who = 1 and tvs > 0) or (who = 2 and mine = 0) then m.speed = 0.8

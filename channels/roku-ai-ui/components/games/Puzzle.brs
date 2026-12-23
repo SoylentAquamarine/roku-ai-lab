@@ -210,6 +210,7 @@ end sub
 sub mnCheck()
     if m.left = 0 then
         m.over = true
+        m.won = true
         m.overText = "All clear! Every skunk is still asleep"
     end if
 end sub
@@ -565,6 +566,7 @@ sub prKey(k as String)
         m.found = m.found + 1
         if m.found = 12 then
             m.over = true
+            m.won = true
             m.overText = "All 12 pairs in " + m.tries.ToStr() + " tries"
         end if
     else
@@ -595,7 +597,7 @@ sub wgStart()
         m.cells.Push(gRect(m.canvas, x, y, sz, sz, "0x5A4029FF"))
         m.labels.Push(gText(m.canvas, x, y, sz, sz, "", 56, "0xFFFFFFFF"))
     end for
-    gPic(m.canvas, 250, 230, 340, 306, "owl", "0xFFFFFFFF")
+    gPic(m.canvas, 350, 230, 340, 306, "owl", "0xFFFFFFFF")
     m.rows = ["QWERTYUIOP", "ASDFGHJKL<", "ZXCVBNM>>>"]    ' "<" deletes, ">" enters
     m.kn = {} : m.rank = {}
     for r = 0 to 2
@@ -657,6 +659,7 @@ sub wgEnter()
     end for
     if m.typed = m.word then
         m.over = true
+        m.won = true
         m.overText = m.word + "! Got it in " + (m.row + 1).ToStr()
     else if m.row = 5 then
         m.over = true
