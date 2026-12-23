@@ -21,6 +21,8 @@ service as the my.roku.com website.
 There is no username/password login (Roku emails a code for each new login). The
 client uses the login of the my.roku.com website. Two ways to give it one:
 
+- **From a computer or phone (easiest):** the hub's setup page > *Roku account* > *Sign in to Roku*. Roku's own page
+  shows as a picture you click and type into; then press *I'm signed in*. *Forget the login* deletes it again.
 - **On the TV:** Lights > *Connect the lights, step 1* opens my.roku.com in the
   TV's web browser. Sign in there yourself, press Back, then press *Step 2: I'm
   signed in*. The hub checks the login with Roku and keeps it.

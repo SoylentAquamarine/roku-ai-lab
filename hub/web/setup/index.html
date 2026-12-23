@@ -22,7 +22,7 @@
   .menu { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
   #savebar { position: fixed; left: 0; right: 0; bottom: 0; background: #0b121bee; border-top: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 12px; justify-content: center; align-items: center; }
   #status { min-width: 200px; } .ok { color: var(--ok); } .bad { color: var(--bad); }
-  #screen { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; display: block; cursor: crosshair; object-fit: contain; }
+  #screen, .shot { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; display: block; cursor: crosshair; object-fit: contain; }
   details summary { cursor: pointer; color: var(--soft); font-weight: 600; }
   @media (max-width: 640px) { .grid3 { grid-template-columns: 1fr; } .row { flex-wrap: wrap; } }
 </style>
@@ -40,6 +40,24 @@
     <div class="bar"><button class="alt" onclick="addTv()">Add a TV</button>
       <button class="alt" onclick="restartTvs()">Restart the app on the TVs</button>
       <span class="dim">(loads new screens after an update)</span></div>
+  </section>
+
+  <section>
+    <h2>Roku account</h2>
+    <p class="dim">Lets the light buttons control your Roku bulbs. You sign in on Roku's own page, shown below by this hub's
+      browser. The hub keeps the login on this computer and never saves your password.</p>
+    <p id="rkstate">Checking...</p>
+    <div class="bar"><button onclick="rkStart()">1. Sign in to Roku</button>
+      <button onclick="rkDone()">2. I'm signed in</button>
+      <button class="alt" id="rkforget" onclick="rkForget()" style="display:none">Forget the login</button></div>
+    <div id="rkbox" style="display:none;margin-top:12px">
+      <img id="rkscreen" class="shot" alt="Roku's sign-in page. Click a box in the picture, then type below.">
+      <p class="dim" style="margin-top:8px">Click a box in the picture, type below, then press Type. Do the same for the next box.</p>
+      <div class="row"><input id="rktext" type="password" autocomplete="off" placeholder="Type into the box you clicked">
+        <button class="alt" onclick="rkShow()" id="rkshow">Show</button>
+        <button onclick="rkType(false)">Type</button><button onclick="rkType(true)">Type + Enter</button></div>
+      <p class="dim">What you type goes from this page to the hub over your home network, without encryption.</p>
+    </div>
   </section>
 
   <section>
@@ -111,7 +129,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const TYPES = [["action", "Run an action"], ["menu", "Menu page"], ["screen", "Detail page"],
-               ["preview", "Website preview"], ["browser", "Web browser"], ["setup", "TV app setup"]];
+               ["preview", "Website preview"], ["browser", "Web browser"], ["game", "Game"], ["setup", "TV app setup"]];
 let full = {}, info = { actions: [] }, version = -1, size = { width: 1280, height: 720 };
 
 function say(text, bad) { const s = $("status"); s.textContent = text; s.className = bad ? "bad" : "ok"; }
@@ -143,7 +161,7 @@ function addButton(list, b = { label: "", id: "" }) {
   const hint = () => {
     const t = row.querySelector(".typ").value, v = row.querySelector(".val");
     v.placeholder = { action: "action name", menu: "menu page name", screen: "page name, e.g. ups",
-      preview: "website, e.g. example.com", browser: "start address (optional)", setup: "" }[t];
+      preview: "website, e.g. example.com", browser: "start address (optional)", game: "game name, e.g. snake", setup: "" }[t];
     v.disabled = t === "setup";
   };
   row.querySelector(".typ").onchange = hint; hint();
@@ -255,7 +273,7 @@ async function cmd(name, args = {}) {
 }
 function openUrl() { if ($("url").value.trim()) cmd("open", { url: $("url").value.trim() }); }
 function typeText(enter) { cmd("type", { text: $("text").value, enter }); $("text").value = ""; }
-$("screen").onclick = (e) => {
+$("screen").onclick = $("rkscreen").onclick = (e) => {
   const r = e.target.getBoundingClientRect();
   cmd("click", { x: (e.clientX - r.left) / r.width * size.width, y: (e.clientY - r.top) / r.height * size.height });
 };
@@ -265,11 +283,37 @@ async function refresh(force) {
   try {
     const s = await (await fetch("/api/browser/state")).json();
     if (s.width) size = s;
-    if (s.open && (force || s.version !== version)) { version = s.version; $("screen").src = "/browser/frame.jpg?v=" + s.version; }
+    if (s.open && (force || s.version !== version)) { version = s.version; $("screen").src = $("rkscreen").src = "/browser/frame.jpg?v=" + s.version; }
     $("screen").style.display = s.open ? "block" : "none";
     $("closed").style.display = s.open ? "none" : "block";
   } catch (e) { /* browser service not running */ }
 }
+// ---------- Roku account ----------
+async function rkState() {
+  try {
+    const s = await (await fetch("/api/lights/login")).json(), p = $("rkstate");
+    p.textContent = s.signed_in ? `Signed in. ${s.lights} light${s.lights === 1 ? "" : "s"} found.` + (s.problem ? " " + s.problem : "") : "Not signed in.";
+    p.className = s.signed_in ? "ok" : "bad";
+    $("rkforget").style.display = s.signed_in ? "" : "none";
+  } catch (e) { $("rkstate").textContent = "Couldn't check."; }
+}
+async function rkStart() {
+  $("rkbox").style.display = "block"; say("Opening Roku's sign-in page...");
+  await cmd("open", { url: "https://my.roku.com/smarthome" }); say("Sign in on the picture, then press 2.");
+}
+async function rkType(enter) { const t = $("rktext").value; $("rktext").value = ""; await cmd("type", { text: t, enter }); }
+function rkShow() { const t = $("rktext"), on = t.type === "password"; t.type = on ? "text" : "password"; $("rkshow").textContent = on ? "Hide" : "Show"; }
+$("rktext").onkeydown = (e) => { if (e.key === "Enter") rkType(true); };
+async function rkDone() {
+  say("Checking with Roku...");
+  const d = await (await fetch("/api/action/lights-connect", { method: "POST" })).json();
+  const ok = /^Lights connected/.test(d.output || "");
+  say(d.output || "The hub didn't answer", !ok);
+  if (ok) { $("rkbox").style.display = "none"; cmd("close"); }
+  rkState();
+}
+async function rkForget() { await fetch("/api/lights/forget", { method: "POST" }); say("The hub forgot the Roku login."); rkState(); }
+rkState();
 load().catch((e) => say("Couldn't load the settings: " + e.message, true));
 refresh(true);
 setInterval(refresh, 2000);

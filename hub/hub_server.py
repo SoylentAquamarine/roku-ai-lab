@@ -16,6 +16,7 @@ POST /api/action/<name>        runs actions/<name> (or actions/<name>.py), then 
 POST /api/preview/<site>       screenshots a configured site for the TV (preview.py)
 POST /api/ups/<name>           another machine's UPS readings (ups/ups_push.py)
 POST /api/ai-services/<name>   an AI service's plan / usage, merged into ai-services/<name>.json (usage/claude_usage.py)
+GET  /api/lights/login         is the hub signed in to Roku for the lights?   POST /api/lights/forget  sign out
 POST /api/games/<game>/<cmd>   games that run on the hub, shared by every TV and phone (game_hub.py)
 GET  /play/                    the same games on a phone
 *    /api/browser/*, /browser/frame.jpg   passed through to the browser service (browser/browser_service.py)
@@ -192,6 +193,12 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
                                         "screens": c.get("screens", {})})
         if path == "/api/config/full":
             return self.send_json(200, cfg())
+        if path == "/api/lights/login":            # is there a Roku login? (never the login itself)
+            import roku_lights as rl
+            c = rl.cached()
+            return self.send_json(200, {"signed_in": os.path.exists(rl.LOGIN) and c.get("error") != "login",
+                                        "lights": sum(bool(d.get("light")) for d in c.get("devices", [])),
+                                        "problem": c.get("problem", "")})
         if path == "/api/tvlog":
             # A TV app reporting a step (always for loading, and everything when config "debug" is on)
             q = urllib.parse.parse_qs(self.path.partition("?")[2])
@@ -254,6 +261,15 @@ mermaid.initialize({{ startOnLoad: true, theme: "dark", themeVariables: {{ fontS
                 return self.send_json(400, {"ok": False, "error": err})
             new["bookmarks"] = clean_bookmarks(new.get("bookmarks", []))
             save_cfg(new)
+            rebuild_screens()
+            return self.send_json(200, {"ok": True})
+        if path == "/api/lights/forget":           # delete the saved Roku login
+            import roku_lights as rl
+            for p in (rl.LOGIN, rl.CACHE):
+                try:
+                    os.remove(p)
+                except FileNotFoundError:
+                    pass
             rebuild_screens()
             return self.send_json(200, {"ok": True})
         if path == "/api/tvs/restart":

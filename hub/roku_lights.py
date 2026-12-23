@@ -72,7 +72,7 @@ def menus(menu, quick=False):
         command("status", timeout=30)
         c = cached()
     if not signed_in or c.get("error") == "login":
-        menu["message"] = "Sign in to Roku once, then these buttons work. Step 1 opens the sign-in page, step 2 finishes."
+        menu["message"] = "Sign in to Roku once, then these buttons work: here, or on the hub's setup page from a computer."
         menu["buttons"] = [
             {"id": "browser:https://my.roku.com/smarthome", "label": "Connect the lights, step 1",
              "detail": "Sign in to your Roku account", "color": "warn"},
