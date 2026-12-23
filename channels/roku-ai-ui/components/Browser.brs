@@ -67,7 +67,9 @@ sub browserCmd(cmd as String, args as Object)
         return
     end if
     m.bBusy = true
-    dbg("browser command " + cmd + " " + FormatJson(args))
+    note = FormatJson(args)
+    if cmd = "type" then note = "(text not logged)"
+    dbg("browser command " + cmd + " " + note)
     m.bTask = newNode("HubHttpTask")
     m.bTask.method = "POST"
     m.bTask.url = m.top.server + "/api/browser/" + cmd

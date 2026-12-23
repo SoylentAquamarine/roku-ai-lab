@@ -76,3 +76,7 @@ Format: **date | device and Roku OS | what we tried | what happened**
 **2026-12-20 21:30 | Batocera 43 (PCSX2) and hub on Arch Linux | Swap controllers button (docs/batocera-controllers.md)**
 - With a USB pad and a Bluetooth pad, Batocera gave player 1 to the pad found first (the USB one); PCSX2 binds Pad1 to `SDL-0`, so the PS2 game ignored the Bluetooth pad while menus worked. Fixed by setting `INPUT P1`/`P2` NAME and GUID in es_settings.cfg with the menu stopped; the next launch passed the Bluetooth pad as `-p1guid` and the game took it. Tested.
 - `hub/batocera/swap-controllers` swaps P1/P2 and restarts the menu; the hub action runs it over SSH. Tested: refusing while a game runs (TV message). A full swap pressed from the TV is untested.
+
+**2026-12-23 | hub code, no device | Light buttons control Roku Smart Home bulbs (hub/roku_lights.py)**
+- All on, all off, dim, sunrise, go to bed and one page per light, through the unofficial `roku-smarthome` client. Tested against a fake service only. **Real bulbs and signing in on the TV: untested.**
+- The TV debug log used to record text typed into the web browser. It now logs "(text not logged)".

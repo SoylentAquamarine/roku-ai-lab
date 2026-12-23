@@ -1,8 +1,10 @@
-"""TV button: sends the Home Assistant light scene "lights-on" (config ha_webhooks.lights-on). Says so when it isn't set up yet."""
+"""TV button "All on": every light on. Uses the Home Assistant webhook lights-on when config.json has one, else the
+Roku bulbs directly (roku_lights.py)."""
 import os, sys
 sys.path.insert(0, os.path.join(os.environ.get("HUB_BASE", "/srv/roku-ai-hub"), "bin"))
-from hubutil import set_state, ha_hook, now_text
+from hubutil import set_state, now_text
+from roku_lights import scene
 
-result = ha_hook("lights-on")
+result = scene("lights-on")
 print(result)
-set_state("last_action", ("All lights on at " + now_text()) if "sent" in result else result)
+set_state("last_action", f"{result}, {now_text()}")

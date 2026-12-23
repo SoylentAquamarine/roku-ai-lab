@@ -119,6 +119,28 @@ class Browser:
             print(f"aim: {e}", file=sys.stderr)
             return {}
 
+    def lights_login(self):
+        """After the owner signed in to my.roku.com in this browser: keep that login for the lights (roku_lights.py).
+        It's checked with Roku first and saved in the owner's private file; it is never returned, logged or printed."""
+        if not self.page or self.page.is_closed():
+            return "Do step 1 first: sign in to Roku in the TV's browser"
+        try:
+            from roku_smarthome import RokuSmartHome
+        except ImportError:
+            return "The hub needs the roku-smarthome program (see docs/roku-smart-bulbs.md)"
+        cookies = self.page.context.cookies(["https://my.roku.com/smarthome"])
+        if not any(c["name"] == "ks.session" and c["value"] for c in cookies):
+            return "Not signed in to Roku yet. Do step 1 first"
+        rk = RokuSmartHome()
+        try:
+            rk.import_cookie_header("; ".join(f"{c['name']}={c['value']}" for c in cookies), verify=True)
+            return "ok"
+        except Exception as e:
+            print(f"lights login: {type(e).__name__}", file=sys.stderr)
+            return "Roku didn't accept the sign-in. Do step 1 again"
+        finally:
+            rk.close()
+
     def do(self, cmd, a):
         if cmd == "close":
             self.close()
@@ -197,6 +219,8 @@ class Handler(BaseHTTPRequestHandler):
             a = json.loads(self.rfile.read(n) or b"{}") if n else {}
             if m.group(1) == "aim":
                 return self.reply(200, {"ok": True, "aim": B.aim(a)})
+            if m.group(1) == "lightslogin":
+                return self.reply(200, {"text": B.lights_login()})
             B.do(m.group(1), a)
         except Exception as e:
             return self.reply(500, {"ok": False, "error": str(e)[:200]})

@@ -91,7 +91,8 @@ Define `menus.help` in config.json to replace it.
 
 `actions/lights-on`, `lights-off`, `lights-dim`, `lights-sunrise` and `go-to-bed` send Home Assistant
 webhooks named in config.json `ha_webhooks`. In Home Assistant, make an automation with a **Webhook** trigger
-for each, then paste its URL into `ha_webhooks`. Until then the buttons say "not connected yet".
+for each, then paste its URL into `ha_webhooks`. Without a webhook, the light buttons control Roku Smart Home bulbs directly
+(see docs/roku-smart-bulbs.md).
 
 ## Diagrams
 
