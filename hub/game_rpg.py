@@ -525,8 +525,7 @@ class Adventure:
         choices = self.choices(pid)
         if self.phase == "theme":
             status = "Choose an adventure"
-            scene = ("Every Roku in the house can join the same party: open Games, then Cluck and Dagger. "
-                     "Phones can join on the hub's /play/ page.\n\nPick where to go.")
+            scene = "Where will the adventure take you? The first choice counts."
         elif self.phase in ("won", "lost"):
             status = "Victory!" if self.phase == "won" else "Game over"
         else:

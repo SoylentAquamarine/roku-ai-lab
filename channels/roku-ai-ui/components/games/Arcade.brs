@@ -417,6 +417,10 @@ sub alStart()
     m.shipNode = gPic(m.canvas, m.ship, 900, 84, 66, "tractor", "0xFFFFFFFF")
     m.pig = gPic(m.canvas, -200, 126, 96, 72, "fly-up", "0xFFFFFFFF")
     m.pigX = -999 : m.pigDir = 1 : m.pigWait = 500
+    ' a pig that's been hit goes to heaven, with a halo and a harp
+    m.angel = gPic(m.canvas, 0, 0, 132, 119, "pig-angel", "0xFFFFFFFF")
+    m.prize = gText(m.canvas, 0, 0, 200, 60, "", 40, "0xF2C94CFF")
+    m.angel.visible = false : m.prize.visible = false : m.angelT = 0
     m.big = gText(m.canvas, 460, 640, 1000, 90, "", 64, "0xF2C94CFF")
     m.stack = m.canvas.createChild("Group")
     m.shots = [] : m.bombs = []
@@ -609,6 +613,18 @@ sub alTick()
         end if
         m.pig.translation = [m.pigX, 126]
     end if
+    if m.angelT > 0 then
+        m.angelT = m.angelT - 1
+        t = 55 - m.angelT
+        x = m.angelX + 14 * Sin(t / 6.0) : y = 120 - t * 3
+        m.angel.translation = [x, y] : m.prize.translation = [x + 126, y + 30]
+        fade = 1.0
+        if m.angelT < 22 then fade = m.angelT / 22.0
+        m.angel.opacity = fade : m.prize.opacity = fade
+        if m.angelT = 0 then
+            m.angel.visible = false : m.prize.visible = false
+        end if
+    end if
     ' ----- corn -----
     if m.shots.Count() > 0 then
         sh = m.shots[0]
@@ -621,6 +637,9 @@ sub alTick()
             gone = true
             prize = [50, 100, 150, 300][Rnd(4) - 1]
             m.score(prize)
+            m.angelT = 55 : m.angelX = m.pigX - 18
+            m.prize.text = "+" + prize.ToStr()
+            m.angel.visible = true : m.prize.visible = true
             m.pigX = -999 : m.pigWait = 500 + Rnd(250)
             m.pig.translation = [-200, 126]
         end if

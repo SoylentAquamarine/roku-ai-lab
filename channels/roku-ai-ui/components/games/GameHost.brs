@@ -38,7 +38,10 @@ function gameCreate(id as String) as Object
     if id = "highlow" then return hlNew()
     if id = "poker" then return pkNew()
     if id = "solitaire" then return slNew()
-    if id = "goats" then return tbNew("Crazy Goats")
+    if id = "goats" then
+        if m.gLobby then return stNew("goats", "Crazy Goats")     ' the front desk and lobby are story screens
+        return tbNew("Crazy Goats")
+    end if
     if id = "decks" then return dkNew()
     if id = "chess" then return chNew()
     if id = "rpg" then return stNew("rpg", "Cluck and Dagger")
@@ -79,6 +82,7 @@ end function
 sub startGame(id as String)
     m.gameId = id
     m.gLevel = 1
+    m.gLobby = true
     m.mode = "game"
     m.refreshTimer.control = "stop"      ' no home-screen redraws while playing
     m.gGroup.visible = true
@@ -118,13 +122,20 @@ sub newGame(carry = invalid as Dynamic)
     big = m.game.title
     if kinds[m.gameId] <> invalid then big = big + "  (" + kinds[m.gameId] + ")"
     m.top.findNode("gTitle").text = big
+    gameHints()
+    m.game.start()
+    gameSync()
+end sub
+
+sub gameHints()
     help = gameHelp()[m.gameId]            ' [what the game is about, what the buttons do]
     m.top.findNode("gGoal").text = help[0]
     keys = help[1] + "   ·   Play: pause   ·   Replay: restart   ·   Back: leave"
-    if m.game.online = true then keys = help[1] + "   ·   Back: leave"
+    if m.game.online = true then
+        keys = help[1] + "   ·   Back: leave"
+        if m.gLobby then keys = "Arrows: pick   ·   OK: choose   ·   Back: leave"
+    end if
     m.top.findNode("gHint").text = keys
-    m.game.start()
-    gameSync()
 end sub
 
 sub stopGame()
@@ -278,6 +289,17 @@ sub onGameData()
         if m.gameId = "decks" then
             r.data.base = m.top.server + "/cards/"
             m.deck = r.data.deck
+        end if
+        ' the hub moves us between the lobby and the card table: those are different screens
+        lobby = false
+        if r.data.lobby <> invalid then lobby = r.data.lobby
+        if m.gLobby <> lobby then
+            m.gLobby = lobby
+            gameHints()
+            if m.gameId = "goats" then
+                newGame()
+                return
+            end if
         end if
         m.game.data(r.data)
     else

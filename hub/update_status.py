@@ -446,19 +446,31 @@ SECTIONS = [
 ]
 
 
+def lobby_tiles():
+    """A "Join" tile for every open lobby (game_hub.py writes state/lobbies.json)."""
+    try:
+        d = json.load(open(os.path.join(STATE, "lobbies.json"), encoding="utf-8"))
+        if time.time() - d["time"] > 1800:
+            return []
+        return [{"id": f"game:{x['game']}", "label": x["host"], "detail": f"Join {x['title']}", "tint": "0xC9861AFF", "pics": G[x["game"]][4]}
+                for x in d["lobbies"]][:2]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
 def games_menus():
     """The Games page (menu:games) with one tile per section, and a page per section."""
     import game_cards
     out = {"games": {"title": "Games", "buttons": [
         {"id": f"menu:{i}", "label": n, "detail": "On several TVs" if i == "together" else f"{len(g)} games", "tint": t, "pics": p}
-        for i, n, t, p, g in SECTIONS]}}
+        for i, n, t, p, g in SECTIONS] + lobby_tiles()}}
     for i, n, _t, _p, games in SECTIONS:
         out[i] = {"title": n, "buttons": [{"id": f"game:{g}", "label": G[g][1], "detail": f"({G[g][2]})", "tint": G[g][3], "pics": G[g][4]}
                                           for g in games]}
     deck = {d[0]: d[1] for d in game_cards.DECKS}[game_cards.chosen_deck()]
     out["cards"]["buttons"].append({"id": "game:decks", "label": "Choose the deck", "detail": f"Now: {deck}", "tint": "0x35506BFF",
                                     "pics": ["suit-0", "suit-2"]})
-    out["together"]["message"] = "Open the same game on another Roku, or the hub's /play/ page on a phone."
+    out["together"]["message"] = "Create a lobby, and other Rokus and phones can join before you start."
     return out
 
 
@@ -561,7 +573,7 @@ def main():
     home_cards = [c for c in status if c["state"] != "ok"][:2] or status[:2]
     for screen, room in CFG.get("screens", {"default": "Home"}).items():
         write_screen(screen, dict(base, screen=screen, room=room, title=CFG.get("title", "Home"),
-                                  cards=home_cards, buttons=live_buttons(CFG.get("buttons", []))))
+                                  cards=home_cards, buttons=live_buttons(CFG.get("buttons", [])) + lobby_tiles()))
     write_screen("help", help_page(now))
     dev_menus, dev_pages = device_pages(now)
     for name, page in dev_pages.items():

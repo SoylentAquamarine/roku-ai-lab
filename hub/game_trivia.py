@@ -125,10 +125,9 @@ class Trivia:
         me, now = self.players[pid], time.time()
         ranked = sorted(self.players.items(), key=lambda kv: -kv[1]["points"])
         scene, log, wait, choices, secs = "", "", "", [], 0
-        status = f"Question {self.at + 1} of {len(self.qs)}" if self.qs else "Everyone in the house can join"
+        status = f"Question {self.at + 1} of {len(self.qs)}" if self.qs else "Ten questions"
         if self.phase == "lobby":
-            scene = ("Pick a topic to start.\n\nMore players: open Games, then Pecking Order on another Roku, "
-                     "or open the hub's /play/ page on a phone.")
+            scene = "Pick a topic. The first choice counts, and everyone gets the same questions."
             choices = [(t[0], t[1]) for t in TOPICS][:6]
         elif self.phase == "loading":
             scene, wait = "Getting the questions...", "One moment"

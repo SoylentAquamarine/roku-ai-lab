@@ -224,7 +224,21 @@ def farm(out):
             q.poly([(38, 46), (12, 4), (30, 10), (36, 0), (48, 10), (62, 46)], "#fbf7ee")
         else:
             q.poly([(38, 44), (14, 88), (32, 84), (38, 98), (50, 86), (62, 44)], "#fbf7ee")
-    for n, f in (("skunk", skunk), ("owl", owl), ("fly-up", lambda q: flying_pig(q, True)), ("fly-down", lambda q: flying_pig(q, False))):
+    def angel_pig(q):
+        for flip in (1, -1):                    # two spread wings
+            x = lambda v: 60 + flip * (v - 60)
+            q.poly([(x(78), 62), (x(98), 22), (x(104), 36), (x(116), 32), (x(112), 46), (x(120), 50), (x(108), 64), (x(82), 74)], "#fbf7ee")
+        q.oval(34, 48, 52, 50, "#f7aebb")
+        q.poly([(40, 38), (44, 22), (56, 32)], "#e88fa0"); q.poly([(80, 38), (76, 22), (64, 32)], "#e88fa0")
+        q.oval(36, 26, 48, 42, "#f7aebb"); q.oval(49, 46, 22, 16, "#e88fa0")
+        q.oval(54, 50, 4, 8, "#9e4b5b"); q.oval(62, 50, 4, 8, "#9e4b5b")
+        q.line([(44, 43), (48, 39), (52, 43)], INK, 2.5); q.line([(68, 43), (72, 39), (76, 43)], INK, 2.5)   # blissful eyes
+        q.d.ellipse((40 * BIG, 4 * BIG, 80 * BIG, 17 * BIG), outline="#ffd23c", width=4 * BIG)               # halo
+        q.line([(46, 100), (44, 76), (52, 66), (66, 70), (74, 64)], "#e0a92e", 5)                            # harp
+        q.line([(46, 100), (74, 66)], "#e0a92e", 5)
+        for k in range(1, 5):
+            q.line([(45 + k * 5, 70 + k * 0.5), (46 + k * 5.6, 100 - k * 6.8)], "#fff4d0", 1.4)
+    for n, f in (("pig-angel", angel_pig), ("skunk", skunk), ("owl", owl), ("fly-up", lambda q: flying_pig(q, True)), ("fly-down", lambda q: flying_pig(q, False))):
         q = Pic(120, 108)
         f(q)
         q.save(P(n))

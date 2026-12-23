@@ -39,6 +39,13 @@ Colour. The choice is kept on the hub in `state/deck`.
 A finished game never covers the board: an animal brings the news on the left, a sign on the right shows the buttons.
 Chess (`game:chess`) works but isn't on the menus.
 
+## Playing together
+
+Cluck and Dagger, Pecking Order and Crazy Goats first ask: **Play now**, **Create a lobby**, or **Join** one that's open.
+In a lobby everybody sees who's there, and the one who made it starts the game. While a lobby is open, every TV's home
+screen shows a tile to join it (within half a minute). Phones join at `http://HUB:8090/play/`. Several tables can run at
+the same time. If the maker leaves, the next player becomes the host.
+
 ## How they work
 
 - **On the Roku:** 16 games run in the TV app (`channels/roku-ai-ui/components/games/`), so there's no delay.

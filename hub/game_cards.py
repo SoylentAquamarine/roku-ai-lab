@@ -65,7 +65,7 @@ class CrazyGoats:
         self.people = {}                       # id -> {"name", "seen"}
         self.score = {}
         self.serial = 0
-        self.lobby()
+        self.lobby()                           # (the lobby on the TV is game_hub.py's; here it only means "not dealt yet")
 
     def lobby(self):
         self.phase, self.seats, self.hands, self.log = "lobby", [], {}, []
@@ -116,6 +116,9 @@ class CrazyGoats:
         return self.BOTS[int(s[3:]) % 3][1] if s.startswith("bot") else self.PICS[i % 4]
 
     # ---------- the game ----------
+    def begin(self):
+        self.deal()
+
     def deal(self):
         self.seats = [p for p in self.people][:4]
         b = 0
